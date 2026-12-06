@@ -25,9 +25,10 @@
    "walk_7.png",
    "walk_8.png"
   ],
-  "width": 179,
+  "width": 163,
   "height": 98,
-  "anchor": 80.5
+  "anchor": 72.64,
+  "stride": 14.0
  },
  "run": {
   "frames": [
@@ -40,9 +41,10 @@
    "run_7.png",
    "run_8.png"
   ],
-  "width": 171,
+  "width": 174,
   "height": 87,
-  "anchor": 79.0
+  "anchor": 84.26,
+  "stride": 14.5
  },
  "sit": {
   "frames": [
@@ -52,9 +54,9 @@
    "sit_4.png",
    "sit_5.png"
   ],
-  "width": 152,
+  "width": 133,
   "height": 97,
-  "anchor": 65.0
+  "anchor": 46.3
  },
  "sleep": {
   "frames": [
@@ -76,9 +78,9 @@
    "jump_5.png",
    "jump_6.png"
   ],
-  "width": 119,
+  "width": 117,
   "height": 84,
-  "anchor": 58.0
+  "anchor": 32.72
  },
  "play": {
   "frames": [

@@ -19,6 +19,9 @@ struct Anim {
     let height: CGFloat
     let anchorX: CGFloat
     let facesRight: Bool
+    /// For gaits (walk, run): how far a planted paw moves back per frame, in sprite px.
+    /// Moving `stride * scale` per frame keeps his paws from skating; 0 if unknown.
+    let stride: CGFloat
 }
 
 @MainActor
@@ -38,6 +41,7 @@ final class SpriteLibrary {
                   let w = (info["width"] as? NSNumber)?.doubleValue,
                   let h = (info["height"] as? NSNumber)?.doubleValue else { continue }
             let anchor = (info["anchor"] as? NSNumber)?.doubleValue ?? w / 2
+            let stride = (info["stride"] as? NSNumber)?.doubleValue ?? 0
             var frames: [Frame] = []
             for file in files {
                 guard let d = try? Data(contentsOf: base.appendingPathComponent(file)),
@@ -48,7 +52,7 @@ final class SpriteLibrary {
             }
             guard !frames.isEmpty else { continue }
             anims[name] = Anim(name: name, frames: frames, width: CGFloat(w), height: CGFloat(h),
-                               anchorX: CGFloat(anchor), facesRight: name != "sleep")
+                               anchorX: CGFloat(anchor), facesRight: name != "sleep", stride: CGFloat(stride))
             maxHalfWidth = max(maxHalfWidth, CGFloat(max(anchor, w - anchor)))
             maxHeight = max(maxHeight, CGFloat(h))
         }
@@ -289,8 +293,10 @@ final class Cat {
     var now: Double { CACurrentMediaTime() }
     var chasing: Bool { now < chaseUntil }
     private var gravity: CGFloat { 2400 }
-    private var walkSpeed: CGFloat { 52 * sc }
+    private var walkSpeed: CGFloat { 90 * sc }
     private var runSpeed: CGFloat { 250 * sc }
+    private var chaseWalkSpeed: CGFloat { walkSpeed * 1.6 }
+    private var chaseRunSpeed: CGFloat { runSpeed * 1.15 }
     private var margin: CGFloat { 45 * sc }
 
     init(lib: SpriteLibrary, scale: CGFloat) {
@@ -393,6 +399,14 @@ final class Cat {
         min(max(v, env.minX + margin), env.maxX - margin)
     }
 
+    /// Play a gait at the frame rate that matches his speed, so planted paws stay put on
+    /// the ground: each frame he moves exactly one stride (scaled to his size).
+    private func playGait(_ name: String, speed: CGFloat) {
+        let stride = lib[name].stride
+        let dur = stride > 0 && speed > 0 ? Double(stride * sc / speed) : (name == "run" ? 0.065 : 0.1)
+        play(name, dur: dur, loop: true)
+    }
+
     private func rebuildIdle() {
         var seq: [Int] = [0]
         var durs: [Double] = [Double.random(in: 1.2...3.5)]
@@ -449,7 +463,7 @@ final class Cat {
 
     private func beginMove() {
         state = .move
-        play(moveRun ? "run" : "walk", dur: moveRun ? 0.065 : 0.1, loop: true)
+        playGait(moveRun ? "run" : "walk", speed: moveRun ? runSpeed : walkSpeed)
     }
 
     private func finishMove() {
@@ -720,7 +734,7 @@ final class Cat {
 
     private func enterChase() {
         state = .chase
-        play("run", dur: 0.065, loop: true)
+        playGait("run", speed: chaseRunSpeed)
     }
 
     private func endChase() {
@@ -738,9 +752,10 @@ final class Cat {
         if abs(dx) > 22 * sc {
             let run = abs(dx) > 150 * sc
             let name = run ? "run" : "walk"
-            if player.name != name { play(name, dur: run ? 0.065 : 0.1, loop: true) }
+            let speed = run ? chaseRunSpeed : chaseWalkSpeed
+            if player.name != name { playGait(name, speed: speed) }
             facingRight = dx > 0
-            let step = min(abs(dx), (run ? runSpeed * 1.15 : walkSpeed * 1.6) * CGFloat(dt))
+            let step = min(abs(dx), speed * CGFloat(dt))
             x += dx > 0 ? step : -step
             player.update(dt)
             energy -= dt / 400

@@ -1,13 +1,24 @@
 """Extract Mitty animation frames from the sprite sheet into individual PNGs.
 
-Each animation gets a shared canvas size; frames are bottom-aligned (feet on
-the ground) and horizontally registered to the sheet's evenly spaced cell grid
-so the cat doesn't jitter between frames.
+Usage: extract.py SHEET.png FRAMES_DIR   (then re-run extract_expansion.py, see CLAUDE.md)
+
+Each animation gets a shared canvas size; frames are bottom-aligned (feet on the
+ground). Horizontally, frames are placed by one of two rules:
+
+- Body-registered rows (REGISTER): each frame is shifted so his body reference
+  (frame_metrics.body_ref_x, the centroid of his head and shoulders) is at the same
+  x in every frame, BODY_OFFSET px ahead of the anchor. The sheet's artist did not
+  keep the body still inside the cells, so without this he slides back and forth
+  on screen while the window moves at constant speed.
+- Other rows: the sheet's evenly spaced cell grid, as drawn.
 """
 import json, sys, os
 import numpy as np
 import scipy.ndimage as nd
 from PIL import Image
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from frame_metrics import body_ref_x, stride_per_frame
 
 src, outdir = sys.argv[1], sys.argv[2]
 os.makedirs(outdir, exist_ok=True)
@@ -53,13 +64,19 @@ ROWS = {
 # or shrink when he changes animation.
 SCALE = {"idle": 0.84, "stretch": 0.80, "sleep": 0.90}
 
+# Side-on frames whose body must not drift: row -> frame indices (None = all).
+# sit 0-2 go from standing to sitting side-on; sit 3-4 (the 3/4 and front views) stay on
+# the grid, where they line up with idle and the expansion frames.
+REGISTER = {"walk": None, "run": None, "jump": None, "sit": [0, 1, 2]}
+# Rows whose manifest gets a "stride": px a planted paw moves back per frame (looping gaits).
+GAITS = ["walk", "run"]
+
 
 def inside(c, r):
     cy, cx = (c["y0"] + c["y1"]) / 2, (c["x0"] + c["x1"]) / 2
     return r["y"][0] <= cy < r["y"][1] and r["x"][0] <= cx < r["x"][1]
 
-manifest = {}
-for name, r in ROWS.items():
+def row_frames(name, r):
     frames = sorted([c for c in big if inside(c, r)], key=lambda c: c["x0"])
     # attach nearby small parts (yarn ball, etc.) to the closest frame
     if r.get("keep_small", False):
@@ -76,6 +93,10 @@ for name, r in ROWS.items():
             f["y0"], f["y1"] = min(f["y0"], e["y0"]), max(f["y1"], e["y1"])
             f["x0"], f["x1"] = min(f["x0"], e["x0"]), max(f["x1"], e["x1"])
         f["ids"] = ids
+        # body reference in sheet coordinates, measured on the pixels that will be kept
+        sl = (slice(f["y0"], f["y1"]), slice(f["x0"], f["x1"]))
+        keep = np.isin(lab[sl], ids) & (alpha[sl] >= 40)
+        f["ref"] = f["x0"] + body_ref_x(keep)
 
     # cell grid: evenly spaced between first and last frame centres
     cxs = [(f["x0"] + f["x1"]) / 2 for f in frames]
@@ -84,6 +105,25 @@ for name, r in ROWS.items():
         grid = [cxs[0] + (cxs[-1] - cxs[0]) * i / (k - 1) for i in range(k)]
     else:
         grid = cxs
+    return frames, grid
+
+
+rows = {name: row_frames(name, r) for name, r in ROWS.items()}
+
+# How far his body reference sits ahead of the anchor in registered frames. Taken from
+# the walk row's average, so the walk's average position (and its anchor) is unchanged.
+walk_frames, walk_grid = rows["walk"]
+BODY_OFFSET = float(np.mean([f["ref"] - g for f, g in zip(walk_frames, walk_grid)]))
+print(f"body reference {BODY_OFFSET:.1f} px ahead of the anchor")
+
+manifest = {}
+for name, r in ROWS.items():
+    frames, grid = rows[name]
+    k = len(frames)
+    if name in REGISTER:
+        assert SCALE.get(name, 1.0) == 1.0, f"{name}: registration assumes walk scale"
+        idx = REGISTER[name] if REGISTER[name] is not None else range(k)
+        grid = [f["ref"] - BODY_OFFSET if i in idx else g for i, (f, g) in enumerate(zip(frames, grid))]
     pad = 4
     left = max(g - f["x0"] for g, f in zip(grid, frames)) + pad
     right = max(f["x1"] - g for g, f in zip(grid, frames)) + pad
@@ -111,6 +151,10 @@ for name, r in ROWS.items():
     sc = SCALE.get(name, 1.0)
     manifest[name] = dict(frames=files, width=int(round(W * sc)), height=int(round(H * sc)),
                           anchor=round(float(left) * sc, 2))
-    print(name, k, "frames", W, "x", H)
+    if name in GAITS:
+        masks = [np.asarray(Image.open(os.path.join(outdir, fn)))[..., 3] >= 40 for fn in files]
+        stride, _ = stride_per_frame(masks)
+        manifest[name]["stride"] = round(stride * sc, 2)
+    print(name, k, "frames", W, "x", H, "stride", manifest[name].get("stride", "-"))
 
 json.dump(manifest, open(os.path.join(outdir, "manifest.json"), "w"), indent=1)

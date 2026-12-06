@@ -23,12 +23,30 @@ cursor, naps, grooms, and reacts to clicks, petting and dragging.
   scale fixes in `SCALE`.
 - `tools/extract_expansion.py`: cuts 4×4 grid expansion sheets (`tools/expansion1.png`) and
   merges them into the manifest. Remove those keys from the manifest before re-running it.
+  (`extract.py` rewrites the manifest from scratch, so after it just run this again.)
+- `tools/frame_metrics.py`: shared frame measurements (body reference, eyes, paw contacts, stride).
+- `tools/check_registration.py`: prints body drift per animation; exits 1 if locomotion frames
+  aren't body-registered. Run it after any re-extraction.
+- `tools/preview_walk.py`: before/after GIF of the walk or run at real speed, in `previews/`
+  (`--before REV` picks the git revision to compare with).
+- Python tools need Pillow, NumPy and SciPy: `python3 -m venv .venv && .venv/bin/pip install
+  pillow numpy scipy`, then run them with `.venv/bin/python`. Pillow's PNG bytes vary between
+  versions: after re-extracting, `git checkout` frames whose pixels didn't change.
 
 ## Rules for sprites & animation
 - Every animation must be at the walk/sit-row scale (judge by head size). The source sheets
   draw rows at different sizes; mismatches make him visibly grow or shrink between poses.
 - Frames are bottom-aligned with 4 px of transparent padding under the paws (`Cat.footPad`).
 - `anchor` is the x of his body centre, so he doesn't slide sideways when the animation changes.
+- Locomotion frames must be body-registered: within walk, run and jump (and sit frames 1–3),
+  his body reference (`frame_metrics.body_ref_x`, the centroid of his head and shoulders) must
+  sit at the same x in every frame, at the walk's offset from the anchor. The source art drifts
+  inside its cells, and since the window moves at constant speed, any drift shows on screen as
+  him sliding backwards each step. `extract.py` registers them (`REGISTER`);
+  `tools/check_registration.py` must pass (≤2 px).
+- Gait frame times come from the manifest's `stride` (px a planted paw moves back per frame):
+  `frame time = stride × sc / speed` (`Cat.playGait`). Change walk/run speed in Swift and the
+  legs follow, so his paws don't skate. Don't hard-code gait frame times.
 - `facesRight`: every animation faces right except `sleep`. Flipping is done when drawing.
 - Don't crossfade between poses that have in-between frames. Front↔side turns go through
   `sit` frame index 3 (the ¾ view): see `ensureSitting(side:)` / `ensureStanding`.
