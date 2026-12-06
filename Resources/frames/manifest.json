@@ -1,0 +1,152 @@
+{
+ "idle": {
+  "frames": [
+   "idle_1.png",
+   "idle_2.png",
+   "idle_3.png",
+   "idle_4.png",
+   "idle_5.png",
+   "idle_6.png",
+   "idle_7.png",
+   "idle_8.png"
+  ],
+  "width": 99,
+  "height": 95,
+  "anchor": 49.62
+ },
+ "walk": {
+  "frames": [
+   "walk_1.png",
+   "walk_2.png",
+   "walk_3.png",
+   "walk_4.png",
+   "walk_5.png",
+   "walk_6.png",
+   "walk_7.png",
+   "walk_8.png"
+  ],
+  "width": 179,
+  "height": 98,
+  "anchor": 80.5
+ },
+ "run": {
+  "frames": [
+   "run_1.png",
+   "run_2.png",
+   "run_3.png",
+   "run_4.png",
+   "run_5.png",
+   "run_6.png",
+   "run_7.png",
+   "run_8.png"
+  ],
+  "width": 171,
+  "height": 87,
+  "anchor": 79.0
+ },
+ "sit": {
+  "frames": [
+   "sit_1.png",
+   "sit_2.png",
+   "sit_3.png",
+   "sit_4.png",
+   "sit_5.png"
+  ],
+  "width": 152,
+  "height": 97,
+  "anchor": 65.0
+ },
+ "sleep": {
+  "frames": [
+   "sleep_1.png",
+   "sleep_2.png",
+   "sleep_3.png",
+   "sleep_4.png"
+  ],
+  "width": 130,
+  "height": 74,
+  "anchor": 63.0
+ },
+ "jump": {
+  "frames": [
+   "jump_1.png",
+   "jump_2.png",
+   "jump_3.png",
+   "jump_4.png",
+   "jump_5.png",
+   "jump_6.png"
+  ],
+  "width": 119,
+  "height": 84,
+  "anchor": 58.0
+ },
+ "play": {
+  "frames": [
+   "play_1.png",
+   "play_2.png",
+   "play_3.png",
+   "play_4.png",
+   "play_5.png"
+  ],
+  "width": 113,
+  "height": 119,
+  "anchor": 52.5
+ },
+ "stretch": {
+  "frames": [
+   "stretch_1.png",
+   "stretch_2.png",
+   "stretch_3.png",
+   "stretch_4.png",
+   "stretch_5.png",
+   "stretch_6.png"
+  ],
+  "width": 183,
+  "height": 108,
+  "anchor": 87.36
+ },
+ "roll": {
+  "frames": [
+   "roll_1.png",
+   "roll_2.png",
+   "roll_3.png",
+   "roll_4.png"
+  ],
+  "width": 117,
+  "height": 71,
+  "anchor": 63.81
+ },
+ "groom": {
+  "frames": [
+   "groom_1.png",
+   "groom_2.png",
+   "groom_3.png",
+   "groom_4.png"
+  ],
+  "width": 99,
+  "height": 97,
+  "anchor": 68.14
+ },
+ "yawn": {
+  "frames": [
+   "yawn_1.png",
+   "yawn_2.png",
+   "yawn_3.png",
+   "yawn_4.png"
+  ],
+  "width": 99,
+  "height": 102,
+  "anchor": 68.14
+ },
+ "tailflick": {
+  "frames": [
+   "tailflick_1.png",
+   "tailflick_2.png",
+   "tailflick_3.png",
+   "tailflick_4.png"
+  ],
+  "width": 109,
+  "height": 95,
+  "anchor": 80.34
+ }
+}
