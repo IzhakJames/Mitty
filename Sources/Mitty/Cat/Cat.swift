@@ -1,0 +1,380 @@
+import AppKit
+import QuartzCore
+
+// MARK: - Mitty
+
+enum Pose { case standing, sitting, lying }
+enum CatState { case idle, oneShot, hold, move, sleep, play, air, dragged, chase, chaseWatch }
+
+@MainActor
+final class Cat {
+    static let footPad: CGFloat = 4       // transparent rows under the paws in every frame
+    static let fadeTime = 0.12
+
+    let lib: SpriteLibrary
+    let env = Environment()
+    var sc: CGFloat
+
+    var x: CGFloat = 0
+    var y: CGFloat = 0
+    var vx: CGFloat = 0
+    var vy: CGFloat = 0
+    var facingRight = true
+    var pose: Pose = .standing
+    var state: CatState = .air
+    var player: Player
+    var fade: (frame: Frame, anim: Anim, flip: Bool, t: Double)?
+    var particles: [Particle] = []
+
+    // plans
+    var next: (() -> Void)?
+    var airThen: (() -> Void)?
+    var moveTarget: CGFloat?
+    var moveRun = false
+    var arrive: (() -> Void)?
+    var stateUntil: Double = 0
+    var supportID = 0
+
+    // mood & timers
+    var energy = Double.random(in: 0.6...1.0)
+    var chaseUntil: Double = 0
+    var chaseCooldown: Double = 0
+    var jumpCooldown: Double = 0
+    var pounceCooldown: Double = 0
+    var nextZ: Double = 0
+    private var nextHeart: Double = 0
+    private var petAccum: Double = 0
+    var clickTimes: [Double] = []
+    private var envTimer: Double = 0
+    var lastInteraction = CACurrentMediaTime()
+    var inBellyRoll = false
+    private var sideSitting = false   // seated side-on (groom, yawn, tail flick…) vs facing you
+    private var lastFlip: Double = 0
+
+    // mouse
+    private(set) var mouse = NSPoint.zero
+    var mouseSpeed: CGFloat = 0
+    var isDragging = false
+    var grab = NSPoint.zero
+    var dragSamples: [(Double, NSPoint)] = []
+
+    var clickThrough = false
+    var followCursor = false {
+        didSet {
+            if followCursor { startChase(duration: .infinity) } else { chaseUntil = 0 }
+        }
+    }
+
+    var now: Double { CACurrentMediaTime() }
+    var chasing: Bool { now < chaseUntil }
+    var gravity: CGFloat { 2400 }
+    var walkSpeed: CGFloat { 90 * sc }
+    var runSpeed: CGFloat { 250 * sc }
+    var chaseWalkSpeed: CGFloat { walkSpeed * 1.6 }
+    var chaseRunSpeed: CGFloat { runSpeed * 1.15 }
+    var margin: CGFloat { 45 * sc }
+
+    init(lib: SpriteLibrary, scale: CGFloat) {
+        self.lib = lib
+        self.sc = scale
+        self.player = Player(anim: lib["jump"], seq: [3], durations: [1], loop: true)
+        let m = NSEvent.mouseLocation
+        mouse = m
+        env.refresh(around: m, catHeight: 100 * scale)
+        x = min(max(m.x, env.minX + 60), env.maxX - 60)
+        y = max(env.floorY, env.ceiling - 100 * scale)
+        facingRight = Bool.random()
+    }
+
+    // MARK: animation helpers
+
+    func flip(for anim: Anim) -> Bool { facingRight != anim.facesRight }
+
+    func startFade() {
+        fade = (player.frame, player.anim, flip(for: player.anim), Cat.fadeTime)
+    }
+
+    func play(_ name: String, seq: [Int]? = nil, dur: Double = 0.1, durs: [Double]? = nil, loop: Bool) {
+        let a = lib[name]
+        let sq = seq ?? Array(0..<a.frames.count)
+        let ds = durs ?? Array(repeating: dur, count: sq.count)
+        player = Player(anim: a, seq: sq, durations: ds, loop: loop)
+        switch name {
+        case "groom", "yawn", "tailflick", "play", "roll": sideSitting = true
+        case "sit": sideSitting = (sq.last == 3)        // sit_4 is the 3/4 side view
+        default: sideSitting = false
+        }
+    }
+
+    func oneShot(_ name: String, seq: [Int]? = nil, dur: Double = 0.1, durs: [Double]? = nil,
+                         then: @escaping () -> Void) {
+        play(name, seq: seq, dur: dur, durs: durs, loop: false)
+        state = .oneShot
+        next = then
+    }
+
+    /// Loop an animation for a while, then continue with `then`.
+    func hold(_ name: String, seq: [Int], dur: Double, for duration: Double,
+                      then: @escaping () -> Void) {
+        play(name, seq: seq, dur: dur, loop: true)
+        state = .hold
+        stateUntil = now + duration
+        next = then
+    }
+
+    /// Get him sitting, either facing you (`side == false`) or side-on. Turns use the
+    /// in-between frames of the sit animation instead of blending two poses together.
+    func ensureSitting(side: Bool = false, _ then: @escaping () -> Void) {
+        switch pose {
+        case .lying:
+            startFade()        // lying -> sitting has no in-between frames, so blend briefly
+            pose = .sitting
+            then()
+        case .standing:
+            oneShot("sit", seq: side ? [0, 1, 2, 3] : [0, 1, 2, 3, 4], dur: 0.085) { [unowned self] in
+                self.pose = .sitting
+                then()
+            }
+        case .sitting:
+            if player.name == "roll" {
+                startFade()
+                then()
+            } else if side && !sideSitting {
+                oneShot("sit", seq: [4, 3], durs: [0.08, 0.12]) { then() }
+            } else if !side && sideSitting {
+                oneShot("sit", seq: [3, 4], durs: [0.12, 0.08]) { then() }
+            } else {
+                then()
+            }
+        }
+    }
+
+    func ensureStanding(_ then: @escaping () -> Void) {
+        if pose == .standing { then(); return }
+        if pose == .lying || player.name == "roll" { startFade() }
+        let seq = (sideSitting && player.name != "roll") ? [3, 2, 1, 0] : [4, 3, 2, 1, 0]
+        oneShot("sit", seq: seq, dur: 0.075) { [unowned self] in
+            self.pose = .standing
+            then()
+        }
+    }
+
+    /// Face toward a point, but don't flip back and forth when it's right on top of him.
+    func face(toward px: CGFloat) {
+        let dx = px - x
+        guard abs(dx) > 30 * sc, now - lastFlip > 0.6 else { return }
+        let right = dx > 0
+        if right != facingRight {
+            facingRight = right
+            lastFlip = now
+        }
+    }
+
+    func clampX(_ v: CGFloat) -> CGFloat {
+        min(max(v, env.minX + margin), env.maxX - margin)
+    }
+
+    /// Play a gait at the frame rate that matches his speed, so planted paws stay put on
+    /// the ground: each frame he moves exactly one stride (scaled to his size).
+    func playGait(_ name: String, speed: CGFloat) {
+        let stride = lib[name].stride
+        let dur = stride > 0 && speed > 0 ? Double(stride * sc / speed) : (name == "run" ? 0.065 : 0.1)
+        play(name, dur: dur, loop: true)
+    }
+
+    func rebuildIdle() {
+        var seq: [Int] = [0]
+        var durs: [Double] = [Double.random(in: 1.2...3.5)]
+        if Double.random(in: 0..<1) < 0.7 {            // blink
+            seq += [4, 5, 4, 0]
+            durs += [0.06, 0.12, 0.06, Double.random(in: 0.8...2.5)]
+        }
+        if Double.random(in: 0..<1) < 0.15 {           // perk up and look around
+            seq += [6, 0]
+            durs += [Double.random(in: 0.8...1.6), 0.6]
+        }
+        play("idle", seq: seq, durs: durs, loop: false)
+    }
+
+    // MARK: main update
+
+    func refreshEnvironment() {
+        env.refresh(around: NSPoint(x: x, y: y + 5), catHeight: 95 * sc)
+        if supportID != 0, state != .air, state != .dragged,
+           let s = env.surfaces.first(where: { $0.id == supportID && x >= $0.minX - 3 && x <= $0.maxX + 3 }) {
+            y = s.y   // ride along when the window he's on moves
+        }
+    }
+
+    private func checkSupport() {
+        if state == .air || state == .dragged { return }
+        let sup = env.support(x: x, y: y)
+        if sup.y < y - 1.5 {
+            var speed: CGFloat = 0
+            if state == .move { speed = moveRun ? runSpeed : walkSpeed }
+            if state == .chase { speed = runSpeed }
+            fall(withVX: (facingRight ? 1 : -1) * speed * 0.8)
+        } else {
+            y = sup.y
+            supportID = sup.id
+        }
+    }
+
+    private func updateMouse(_ dt: Double) {
+        let m = NSEvent.mouseLocation
+        let dx = m.x - mouse.x
+        let dy = m.y - mouse.y
+        let inst = sqrt(dx * dx + dy * dy) / CGFloat(max(dt, 0.001))
+        mouseSpeed = mouseSpeed * 0.8 + inst * 0.2
+        mouse = m
+    }
+
+    private func updateMove(_ dt: Double) {
+        guard let tx = moveTarget else { finishMove(); return }
+        let dx = tx - x
+        if abs(dx) < 0.5 { finishMove(); return }
+        facingRight = dx > 0
+        let step = (moveRun ? runSpeed : walkSpeed) * CGFloat(dt)
+        energy -= dt / (moveRun ? 300 : 900)
+        if abs(dx) <= step {
+            x = tx
+            finishMove()
+            return
+        }
+        x += dx > 0 ? step : -step
+        player.update(dt)
+    }
+
+    private func updateAir(_ dt: Double) {
+        let d = CGFloat(dt)
+        let prevY = y
+        vy -= gravity * d
+        x += vx * d
+        y += vy * d
+        let lo = env.minX + margin
+        let hi = env.maxX - margin
+        if x < lo { x = lo; vx = abs(vx) * 0.3 }
+        if x > hi { x = hi; vx = -abs(vx) * 0.3 }
+        if y > env.ceiling - 95 * sc { y = env.ceiling - 95 * sc; vy = min(vy, 0) }
+        if vy <= 0 && player.seq.first != 3 { play("jump", seq: [3], loop: true) }
+        if vy <= 0, let s = env.landing(x: x, fromY: prevY, toY: y) {
+            y = s.y
+            supportID = s.id
+            vx = 0
+            vy = 0
+            land()
+        }
+    }
+
+    private func updatePetting(_ dt: Double) {
+        guard !clickThrough, !isDragging, state != .air, !chasing, contains(point: mouse) else {
+            petAccum = max(0, petAccum - dt)
+            return
+        }
+        if mouseSpeed > 40 { petAccum += dt }
+        guard petAccum > 0.5, now > nextHeart else { return }
+        nextHeart = now + 0.45
+        lastInteraction = now
+        spawnHearts(1)
+        if petAccum > 2.5 && state == .idle && pose == .sitting && Double.random(in: 0..<1) < 0.25 {
+            petAccum = 0
+            cancelPlans()
+            bellyRoll()
+            return
+        }
+        switch state {
+        case .move:
+            cancelPlans()
+            settle()
+        case .idle:
+            stateUntil = max(stateUntil, now + 3)
+        case .hold where inBellyRoll:
+            stateUntil = max(stateUntil, now + 2)
+        case .sleep:
+            stateUntil = max(stateUntil, now + 10)
+        default:
+            break
+        }
+    }
+
+    private func updateParticles(_ dt: Double) {
+        let d = CGFloat(dt)
+        for i in particles.indices {
+            particles[i].age += dt
+            particles[i].x += particles[i].vx * d
+            particles[i].y += particles[i].vy * d
+        }
+        particles.removeAll { $0.age >= $0.life }
+    }
+
+    func tick(dt: Double) {
+        let t = now
+        updateMouse(dt)
+        envTimer += dt
+        if envTimer > 0.4 {
+            envTimer = 0
+            refreshEnvironment()
+        }
+        if var f = fade {
+            f.t -= dt
+            fade = f.t > 0 ? f : nil
+        }
+        if state != .sleep { energy = max(0, energy - dt / 1200) }
+
+        switch state {
+        case .idle:
+            player.update(dt)
+            if player.finished { rebuildIdle() }
+            if t > stateUntil { decide() }
+        case .oneShot:
+            player.update(dt)
+            if player.finished {
+                let n = next
+                next = nil
+                if let n = n { n() } else { settle() }
+            }
+        case .hold:
+            player.update(dt)
+            if t > stateUntil {
+                let n = next
+                next = nil
+                if let n = n { n() } else { settle() }
+            }
+        case .move:
+            updateMove(dt)
+        case .sleep:
+            player.update(dt)
+            energy = min(1, energy + dt / 70)
+            if t > nextZ {
+                nextZ = t + 1.7
+                spawnZ()
+            }
+            if t > stateUntil { wake(startled: false) }
+        case .play:
+            player.update(dt)
+            if t > stateUntil { sitIdle(Double.random(in: 2...5)) }
+        case .air:
+            updateAir(dt)
+        case .dragged:
+            player.update(dt)
+        case .chase:
+            updateChase(dt)
+        case .chaseWatch:
+            player.update(dt)
+            face(toward: mouse.x)
+            if !chasing {
+                endChase()
+            } else if abs(clampX(mouse.x) - x) > 70 * sc {
+                ensureStanding { [unowned self] in self.enterChase() }
+            } else {
+                _ = tryPounce(dy: mouse.y - y)
+            }
+        }
+
+        if state != .air && state != .dragged { x = clampX(x) }
+        checkSupport()
+        updatePetting(dt)
+        maybeStartChase()
+        updateParticles(dt)
+    }
+}

@@ -1,0 +1,81 @@
+import AppKit
+import QuartzCore
+
+extension Cat {
+    // MARK: chasing the cursor
+
+    func startChase(duration: Double) {
+        cancelPlans()
+        chaseUntil = now + duration
+        spawn("!", color: Palette.accent, size: 22)
+        if pose == .lying { startFade(); pose = .sitting }
+        ensureStanding { [unowned self] in self.enterChase() }
+    }
+
+    func enterChase() {
+        state = .chase
+        playGait("run", speed: chaseRunSpeed)
+    }
+
+    func endChase() {
+        if followCursor { chaseUntil = .infinity; return }
+        chaseUntil = 0
+        chaseCooldown = now + 15
+        settle()
+    }
+
+    func updateChase(_ dt: Double) {
+        guard chasing else { endChase(); return }
+        let tx = clampX(mouse.x)
+        let dx = tx - x
+        let dy = mouse.y - y
+        if abs(dx) > 22 * sc {
+            let run = abs(dx) > 150 * sc
+            let name = run ? "run" : "walk"
+            let speed = run ? chaseRunSpeed : chaseWalkSpeed
+            if player.name != name { playGait(name, speed: speed) }
+            facingRight = dx > 0
+            let step = min(abs(dx), speed * CGFloat(dt))
+            x += dx > 0 ? step : -step
+            player.update(dt)
+            energy -= dt / 400
+            return
+        }
+        if tryPounce(dy: dy) { return }
+        ensureSitting(side: true) { [unowned self] in
+            self.state = .chaseWatch
+            self.play("tailflick", seq: [0, 1, 2, 3, 2, 1], dur: 0.1, loop: true)
+        }
+    }
+
+    func tryPounce(dy: CGFloat) -> Bool {
+        let t = now
+        let dir: CGFloat = facingRight ? 1 : -1
+        if dy > 45 * sc && dy < 360 * sc && t > jumpCooldown {
+            // leap up at the cursor
+            jumpCooldown = t + 1.4
+            jump(toX: mouse.x + dir * 25 * sc, y: mouse.y, apex: 25 * sc)
+            return true
+        }
+        if dy > -30 * sc && dy <= 45 * sc && t > pounceCooldown {
+            // pounce on the cursor
+            pounceCooldown = t + 2.5
+            jump(toX: x + dir * 45 * sc, y: y, apex: 30 * sc) { [unowned self] in
+                if Bool.random() { self.spawn("!", color: Palette.accent) }
+                if self.chasing { self.enterChase() } else { self.settle() }
+            }
+            return true
+        }
+        return false
+    }
+
+    func maybeStartChase() {
+        guard !chasing, now > chaseCooldown, energy > 0.25, state == .idle || state == .move else { return }
+        let dx = mouse.x - x
+        let dy = mouse.y - (y + 40 * sc)
+        let dist = sqrt(dx * dx + dy * dy)
+        if mouseSpeed > 1400 && dist < 420 * sc && Double.random(in: 0..<1) < 0.03 {
+            startChase(duration: Double.random(in: 6...12))
+        }
+    }
+}

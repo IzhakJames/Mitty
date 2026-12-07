@@ -9,7 +9,9 @@ cursor, naps, grooms, and reacts to clicks, petting and dragging.
   `build/Mitty.app` and launches it.
 - `./build.sh --install` also copies it to /Applications; `--no-launch` only builds; `--test` runs
   the tests first. Options combine.
-- Tests: `./build.sh --test --no-launch`. Plain `swift test` works too, but creates `.build/` in
+- Tests: `./build.sh --test --no-launch`. It retries once if the toolchain fails to load the Swift
+  Testing macro plugin ("plugin for module 'TestingMacros' not found"), which happens on the first
+  test build after a plain `swift build` used the same cache. Plain `swift test` works too, but creates `.build/` in
   the project, which iCloud then syncs; the script keeps SwiftPM's cache in Caches instead.
 - Minimum macOS 14 (Swift Testing needs it with the Command Line Tools; there is no Xcode).
 - Compiler warnings fail the build (`-warnings-as-errors`), and so does a failed code signature.
@@ -23,14 +25,21 @@ cursor, naps, grooms, and reacts to clicks, petting and dragging.
 - `Package.swift`: targets `Mitty` (the app, Swift 5 language mode for now), `MittyCore`
   (testable code without AppKit; being filled by PLAN.md P1.3–P1.4) and `MittyCoreTests`
   (Swift Testing: `import Testing`, `@Test`, `#expect`; XCTest isn't available).
-- `Sources/Mitty/Mitty.swift`: the whole app, a single AppKit file.
-  - `SpriteLibrary` / `Player`: loads `Resources/frames/manifest.json` and plays frame sequences.
-  - `Environment`: walkable surfaces (the floor is `visibleFrame.minY`, i.e. the top of the Dock,
-    plus window top edges from `CGWindowListCopyWindowInfo`, with occluded parts cut away).
-  - `Cat`: state machine (`CatState`), pose (`standing/sitting/lying`), physics, behaviours, decisions.
-  - `CatPanel` / `CatView`: borderless, non-activating, transparent panel that follows the cat.
-    Clicks pass through except on his opaque pixels (alpha hit-test on the current frame).
-  - `AppDelegate`: 60 Hz timer and menu-bar (paw icon) menu. No Dock icon (`LSUIElement`).
+- `Sources/Mitty/`: the app (AppKit), one folder per area:
+  - `Sprites/Animation.swift` (`Frame`, `Anim`, `SpriteLibrary`: loads `Resources/frames/manifest.json`)
+    and `Sprites/Player.swift` (plays frame sequences).
+  - `World/Environment.swift`: walkable surfaces (the floor is `visibleFrame.minY`, i.e. the top of
+    the Dock, plus window top edges from `CGWindowListCopyWindowInfo`, with occluded parts cut away).
+  - `Cat/Cat.swift`: state (`CatState`), pose (`standing/sitting/lying`), animation helpers and the
+    main `tick`. Behaviours live in extensions: `Cat+Behaviours` (moving, perching, jumping,
+    sleeping), `Cat+ExpansionPack1` (groom, yawn, tail flick, belly roll, asking for attention),
+    `Cat+Chase`, `Cat+Decisions`, `Cat+Interaction` (clicks, drag, hit-test), `Cat+Particles`.
+    Most `Cat` members are module-internal so the extensions can share them; P1.4 gives the core a
+    proper API.
+  - `Panel/CatPanel.swift` / `Panel/CatView.swift`: borderless, non-activating, transparent panel
+    that follows the cat. Clicks pass through except on his opaque pixels (alpha hit-test).
+  - `App/AppDelegate.swift` (60 Hz timer, panel), `App/StatusMenu.swift` (menu-bar paw menu),
+    `App/MittyApp.swift` (`@main`). No Dock icon (`LSUIElement`).
 - `Resources/frames/`: extracted PNG frames plus `manifest.json` (frames, width, height, anchor x).
 - `tools/extract.py`: cuts the original sheet (`tools/sheet.png`) into frames, with per-row
   scale fixes in `SCALE`.

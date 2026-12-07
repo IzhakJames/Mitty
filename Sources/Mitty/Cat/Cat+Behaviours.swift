@@ -1,0 +1,236 @@
+import AppKit
+import QuartzCore
+
+extension Cat {
+    // MARK: behaviours
+
+    func cancelPlans() {
+        inBellyRoll = false
+        next = nil
+        airThen = nil
+        moveTarget = nil
+        arrive = nil
+    }
+
+    func sitIdle(_ duration: Double) {
+        ensureSitting { [unowned self] in
+            self.state = .idle
+            self.stateUntil = self.now + duration
+            self.rebuildIdle()
+        }
+    }
+
+    func settle() {
+        sitIdle(Double.random(in: 3...8))
+    }
+
+    func sitCurious() {
+        ensureSitting { [unowned self] in
+            self.state = .idle
+            self.stateUntil = self.now + 4
+            self.play("idle", seq: [6, 0], durs: [1.4, 1.0], loop: false)
+        }
+    }
+
+    func goTo(_ tx: CGFloat, run: Bool, then: (() -> Void)? = nil) {
+        let target = clampX(tx)
+        ensureStanding { [unowned self] in
+            self.moveTarget = target
+            self.moveRun = run
+            self.arrive = then
+            self.beginMove()
+        }
+    }
+
+    private func beginMove() {
+        state = .move
+        playGait(moveRun ? "run" : "walk", speed: moveRun ? runSpeed : walkSpeed)
+    }
+
+    func finishMove() {
+        moveTarget = nil
+        let a = arrive
+        arrive = nil
+        if let a = a { a() } else { settle() }
+    }
+
+    func wander(run: Bool) {
+        let sup = env.support(x: x, y: y)
+        var lo = max(sup.minX, env.minX) + margin
+        var hi = min(sup.maxX, env.maxX) - margin
+        if hi - lo < 60 * sc {
+            lo = env.minX + margin
+            hi = env.maxX - margin
+        }
+        guard hi > lo else { settle(); return }
+        var tx = CGFloat.random(in: lo...hi)
+        let maxDist = (run ? 900 : 500) * sc
+        if abs(tx - x) > maxDist { tx = x + (tx > x ? maxDist : -maxDist) }
+        if abs(tx - x) < 40 * sc { settle(); return }
+        goTo(tx, run: run)
+    }
+
+    func runAway() {
+        let dir: CGFloat = mouse.x < x ? 1 : -1
+        var tx = x + dir * CGFloat.random(in: 250...550) * sc
+        if tx < env.minX + margin || tx > env.maxX - margin {
+            tx = x - dir * CGFloat.random(in: 250...550) * sc
+        }
+        goTo(tx, run: true)
+    }
+
+    func hopDown() {
+        let sup = env.support(x: x, y: y)
+        guard sup.id != 0 else { wander(run: false); return }
+        let leftEdge = sup.minX - 50 * sc
+        let rightEdge = sup.maxX + 50 * sc
+        var tx = (x - sup.minX < sup.maxX - x) ? leftEdge : rightEdge
+        if tx < env.minX + margin || tx > env.maxX - margin {
+            tx = (tx == leftEdge) ? rightEdge : leftEdge
+        }
+        goTo(tx, run: false)   // he simply walks off the edge and drops down
+    }
+
+    func perchTarget() -> (CGFloat, CGFloat)? {
+        let cands = env.surfaces.filter { surf in
+            let dy = surf.y - y
+            return dy > 50 * sc && dy < 380 * sc && surf.maxX - surf.minX > 120 * sc && surf.id != supportID
+                && abs((surf.minX + surf.maxX) / 2 - x) < 1200 * sc
+        }
+        guard let t = cands.randomElement() else { return nil }
+        let tx = CGFloat.random(in: (t.minX + 50 * sc)...(t.maxX - 50 * sc))
+        return (tx, t.y)
+    }
+
+    func perch(_ target: (CGFloat, CGFloat)) {
+        let (tx, ty) = target
+        let side: CGFloat = x < tx ? -1 : 1
+        let sup = env.support(x: x, y: y)
+        var takeoff = tx + side * 130 * sc
+        takeoff = min(max(takeoff, sup.minX + 10), sup.maxX - 10)
+        takeoff = clampX(takeoff)
+        goTo(takeoff, run: abs(takeoff - x) > 400 * sc) { [unowned self] in
+            self.jump(toX: tx, y: ty, apex: 45 * self.sc) { [unowned self] in
+                self.settle()
+            }
+        }
+    }
+
+    func jump(toX tx: CGFloat, y ty: CGFloat, apex: CGFloat, then: (() -> Void)? = nil) {
+        ensureStanding { [unowned self] in
+            if abs(tx - self.x) > 2 { self.facingRight = tx > self.x }
+            self.oneShot("jump", seq: [0, 1], durs: [0.08, 0.12]) { [unowned self] in
+                let g = self.gravity
+                let dy = ty - self.y
+                let h = max(dy, 0) + apex
+                let vy0 = sqrt(2 * g * h)
+                let tUp = vy0 / g
+                let tDown = sqrt(max(0, 2 * (h - dy) / g))
+                let flight = max(0.15, tUp + tDown)
+                self.launch(vx: (tx - self.x) / flight, vy: vy0, then: then)
+            }
+        }
+    }
+
+    func launch(vx: CGFloat, vy: CGFloat, then: (() -> Void)?) {
+        self.vx = vx
+        self.vy = vy
+        airThen = then
+        state = .air
+        pose = .standing
+        play("jump", seq: [vy > 0 ? 2 : 3], loop: true)
+    }
+
+    func fall(withVX v: CGFloat) {
+        next = nil
+        inBellyRoll = false
+        if pose == .lying { spawn("!", color: Palette.accent) }
+        vx = v
+        vy = 0
+        state = .air
+        pose = .standing
+        play("jump", seq: [3], loop: true)
+    }
+
+    func land() {
+        oneShot("jump", seq: [4, 5], dur: 0.08) { [unowned self] in
+            self.pose = .standing
+            let then = self.airThen
+            self.airThen = nil
+            if let then = then {
+                then()
+            } else if self.moveTarget != nil {
+                self.beginMove()
+            } else if self.chasing {
+                self.enterChase()
+            } else {
+                self.settle()
+            }
+        }
+    }
+
+    func goSleep() {
+        cancelPlans()
+        chaseUntil = 0
+        var tx: CGFloat
+        if env.dockAtBottom {
+            // curl up on top of the Dock, somewhere near its middle
+            tx = env.screenFrame.midX + CGFloat.random(in: -0.22...0.22) * env.screenFrame.width
+        } else {
+            tx = CGFloat.random(in: (env.minX + margin)...max(env.minX + margin + 1, env.maxX - margin))
+        }
+        if supportID != 0 {
+            let sup = env.support(x: x, y: y)
+            if tx > sup.minX - 30 && tx < sup.maxX + 30 {
+                tx = (x - sup.minX < sup.maxX - x) ? sup.minX - 60 * sc : sup.maxX + 60 * sc
+            }
+        }
+        goTo(tx, run: false) { [unowned self] in
+            self.yawn { [unowned self] in self.lieDown() }
+        }
+    }
+
+    private func lieDown() {
+        ensureSitting { [unowned self] in
+            self.startFade()
+            self.pose = .lying
+            self.state = .sleep
+            self.stateUntil = self.now + Double.random(in: 45...120)
+            self.nextZ = self.now + 1.2
+            self.play("sleep", dur: 0.8, loop: true)
+        }
+    }
+
+    func wake(startled: Bool) {
+        cancelPlans()
+        if startled {
+            spawn("!", color: Palette.accent, size: 22)
+            startFade()
+            pose = .standing
+            jump(toX: x, y: y, apex: 34 * sc) { [unowned self] in self.stretch() }
+        } else {
+            ensureSitting { [unowned self] in
+                self.oneShot("idle", seq: [5, 4, 0], durs: [0.6, 0.3, 0.7]) { [unowned self] in
+                    self.yawn { [unowned self] in self.stretch() }
+                }
+            }
+        }
+    }
+
+    func stretch() {
+        ensureStanding { [unowned self] in
+            self.oneShot("stretch", durs: [0.2, 0.25, 0.9, 0.8, 0.3, 0.3]) { [unowned self] in
+                self.pose = .standing
+                if Bool.random() { self.wander(run: false) } else { self.settle() }
+            }
+        }
+    }
+
+    func playYarn() {
+        ensureSitting(side: true) { [unowned self] in
+            self.state = .play
+            self.stateUntil = self.now + Double.random(in: 4...9)
+            self.play("play", dur: 0.14, loop: true)
+        }
+    }
+}

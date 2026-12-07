@@ -44,7 +44,19 @@ SWIFT_FLAGS=(--scratch-path "$SCRATCH" -Xswiftc -warnings-as-errors)
 
 if [[ $TEST == 1 ]]; then
   echo "🧪 Running tests..."
-  swift test "${SWIFT_FLAGS[@]}"
+  mkdir -p "$CACHE"
+  LOG="$CACHE/test.log"
+  if ! swift test "${SWIFT_FLAGS[@]}" 2>&1 | tee "$LOG"; then
+    # The Command Line Tools' build planner sometimes omits the Swift Testing macro plugin on
+    # the first test build after the build plan changed (e.g. after a plain `swift build`);
+    # the same build then succeeds. Retry only for that error, never for real failures.
+    if grep -q "plugin for module 'TestingMacros' not found" "$LOG"; then
+      echo "↻ Retrying the tests once (known toolchain hiccup: Swift Testing macro plugin not loaded)."
+      swift test "${SWIFT_FLAGS[@]}"
+    else
+      exit 1
+    fi
+  fi
 fi
 
 rm -rf "$STAGE" build
