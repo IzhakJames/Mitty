@@ -8,7 +8,7 @@ extension Cat {
     func startChase(duration: Double) {
         cancelPlans()
         chaseUntil = now + duration
-        spawn("!", color: Palette.accent, size: 22)
+        spawn("!", color: .accent, size: 22)
         if pose == .lying { startFade(); pose = .sitting }
         ensureStanding { [unowned self] in self.enterChase() }
     }
@@ -62,7 +62,7 @@ extension Cat {
             // pounce on the cursor
             pounceCooldown = t + 2.5
             jump(toX: x + dir * 45 * sc, y: y, apex: 30 * sc) { [unowned self] in
-                if Bool.random() { self.spawn("!", color: Palette.accent) }
+                if Bool.random(using: &rng) { self.spawn("!", color: .accent) }
                 if self.chasing { self.enterChase() } else { self.settle() }
             }
             return true
@@ -75,8 +75,8 @@ extension Cat {
         let dx = mouse.x - x
         let dy = mouse.y - (y + 40 * sc)
         let dist = sqrt(dx * dx + dy * dy)
-        if mouseSpeed > 1400 && dist < 420 * sc && Double.random(in: 0..<1) < 0.03 {
-            startChase(duration: Double.random(in: 6...12))
+        if mouseSpeed > 1400 && dist < 420 * sc && Double.random(in: 0..<1, using: &rng) < 0.03 {
+            startChase(duration: Double.random(in: 6...12, using: &rng))
         }
     }
 }

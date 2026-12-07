@@ -5,7 +5,7 @@ import QuartzCore
 extension Cat {
     // MARK: interaction
 
-    func contains(point p: NSPoint) -> Bool {
+    func contains(point p: CGPoint) -> Bool {
         let a = player.anim
         let fr = player.frame
         var lx = (p.x - x) / sc
@@ -27,7 +27,7 @@ extension Cat {
         if inBellyRoll {
             // the classic belly trap
             cancelPlans()
-            rollBack(grumpy: Bool.random())
+            rollBack(grumpy: Bool.random(using: &rng))
             return
         }
         cancelPlans()
@@ -35,39 +35,39 @@ extension Cat {
         if pose == .lying { wake(startled: true); return }
         if clickTimes.count >= 4 {
             clickTimes.removeAll()
-            spawn("💢", color: .systemRed, size: 20)
+            spawn("💢", color: .angry, size: 20)
             runAway()
             return
         }
-        switch Int.random(in: 0..<4) {
+        switch Int.random(in: 0..<4, using: &rng) {
         case 0:
             spawnHearts(3)
             jump(toX: x, y: y, apex: 26 * sc) { [unowned self] in self.sitIdle(4) }
         case 1:
-            spawn("?", color: Palette.accent, size: 22)
+            spawn("?", color: .accent, size: 22)
             sitCurious()
         case 2:
             spawnHearts(2)
             playYarn()
         default:
-            startChase(duration: Double.random(in: 5...9))
+            startChase(duration: Double.random(in: 5...9, using: &rng))
         }
     }
 
-    func beginDrag(from start: NSPoint) {
+    func beginDrag(from start: CGPoint) {
         cancelPlans()
         chaseUntil = followCursor ? .infinity : 0
         isDragging = true
         lastInteraction = now
-        grab = NSPoint(x: x - start.x, y: y - start.y)
+        grab = CGPoint(x: x - start.x, y: y - start.y)
         state = .dragged
         pose = .standing
         play("jump", seq: [2], loop: true)
         dragSamples = [(now, start)]
-        spawn("!", color: Palette.accent, size: 22)
+        spawn("!", color: .accent, size: 22)
     }
 
-    func drag(to m: NSPoint) {
+    func drag(to m: CGPoint) {
         x = m.x + grab.x
         y = m.y + grab.y
         let t = now
@@ -84,7 +84,7 @@ extension Cat {
         }
         let cap: CGFloat = 1100
         supportID = 0
-        env.refresh(around: NSPoint(x: x, y: y), catHeight: 95 * sc)
+        env.refresh(around: CGPoint(x: x, y: y), catHeight: 95 * sc)
         launch(vx: max(-cap, min(cap, v.x)), vy: max(-cap, min(cap, v.y)), then: nil)
     }
 

@@ -22,7 +22,7 @@ extension Cat {
     }
 
     func settle() {
-        sitIdle(Double.random(in: 3...8))
+        sitIdle(Double.random(in: 3...8, using: &rng))
     }
 
     func sitCurious() {
@@ -64,7 +64,7 @@ extension Cat {
             hi = env.maxX - margin
         }
         guard hi > lo else { settle(); return }
-        var tx = CGFloat.random(in: lo...hi)
+        var tx = CGFloat.random(in: lo...hi, using: &rng)
         let maxDist = (run ? 900 : 500) * sc
         if abs(tx - x) > maxDist { tx = x + (tx > x ? maxDist : -maxDist) }
         if abs(tx - x) < 40 * sc { settle(); return }
@@ -73,9 +73,9 @@ extension Cat {
 
     func runAway() {
         let dir: CGFloat = mouse.x < x ? 1 : -1
-        var tx = x + dir * CGFloat.random(in: 250...550) * sc
+        var tx = x + dir * CGFloat.random(in: 250...550, using: &rng) * sc
         if tx < env.minX + margin || tx > env.maxX - margin {
-            tx = x - dir * CGFloat.random(in: 250...550) * sc
+            tx = x - dir * CGFloat.random(in: 250...550, using: &rng) * sc
         }
         goTo(tx, run: true)
     }
@@ -98,8 +98,8 @@ extension Cat {
             return dy > 50 * sc && dy < 380 * sc && surf.maxX - surf.minX > 120 * sc && surf.id != supportID
                 && abs((surf.minX + surf.maxX) / 2 - x) < 1200 * sc
         }
-        guard let t = cands.randomElement() else { return nil }
-        let tx = CGFloat.random(in: (t.minX + 50 * sc)...(t.maxX - 50 * sc))
+        guard let t = cands.randomElement(using: &rng) else { return nil }
+        let tx = CGFloat.random(in: (t.minX + 50 * sc)...(t.maxX - 50 * sc), using: &rng)
         return (tx, t.y)
     }
 
@@ -145,7 +145,7 @@ extension Cat {
     func fall(withVX v: CGFloat) {
         next = nil
         inBellyRoll = false
-        if pose == .lying { spawn("!", color: Palette.accent) }
+        if pose == .lying { spawn("!", color: .accent) }
         vx = v
         vy = 0
         state = .air
@@ -176,9 +176,9 @@ extension Cat {
         var tx: CGFloat
         if env.dockAtBottom {
             // curl up on top of the Dock, somewhere near its middle
-            tx = env.screenFrame.midX + CGFloat.random(in: -0.22...0.22) * env.screenFrame.width
+            tx = env.screenFrame.midX + CGFloat.random(in: -0.22...0.22, using: &rng) * env.screenFrame.width
         } else {
-            tx = CGFloat.random(in: (env.minX + margin)...max(env.minX + margin + 1, env.maxX - margin))
+            tx = CGFloat.random(in: (env.minX + margin)...max(env.minX + margin + 1, env.maxX - margin), using: &rng)
         }
         if supportID != 0 {
             let sup = env.support(x: x, y: y)
@@ -196,7 +196,7 @@ extension Cat {
             self.startFade()
             self.pose = .lying
             self.state = .sleep
-            self.stateUntil = self.now + Double.random(in: 45...120)
+            self.stateUntil = self.now + Double.random(in: 45...120, using: &rng)
             self.nextZ = self.now + 1.2
             self.play("sleep", dur: 0.8, loop: true)
         }
@@ -205,7 +205,7 @@ extension Cat {
     func wake(startled: Bool) {
         cancelPlans()
         if startled {
-            spawn("!", color: Palette.accent, size: 22)
+            spawn("!", color: .accent, size: 22)
             startFade()
             pose = .standing
             jump(toX: x, y: y, apex: 34 * sc) { [unowned self] in self.stretch() }
@@ -222,7 +222,7 @@ extension Cat {
         ensureStanding { [unowned self] in
             self.oneShot("stretch", durs: [0.2, 0.25, 0.9, 0.8, 0.3, 0.3]) { [unowned self] in
                 self.pose = .standing
-                if Bool.random() { self.wander(run: false) } else { self.settle() }
+                if Bool.random(using: &rng) { self.wander(run: false) } else { self.settle() }
             }
         }
     }
@@ -230,7 +230,7 @@ extension Cat {
     func playYarn() {
         ensureSitting(side: true) { [unowned self] in
             self.state = .play
-            self.stateUntil = self.now + Double.random(in: 4...9)
+            self.stateUntil = self.now + Double.random(in: 4...9, using: &rng)
             self.play("play", dur: 0.14, loop: true)
         }
     }

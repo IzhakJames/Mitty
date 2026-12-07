@@ -62,7 +62,7 @@ final class CatView: NSView {
             let alpha = CGFloat(max(0, 1 - k * k))
             let attrs: [NSAttributedString.Key: Any] = [
                 .font: NSFont.systemFont(ofSize: p.size, weight: .heavy),
-                .foregroundColor: p.color.withAlphaComponent(alpha),
+                .foregroundColor: Palette.color(p.color).withAlphaComponent(alpha),
             ]
             let str = NSAttributedString(string: p.text, attributes: attrs)
             let sz = str.size()
@@ -79,5 +79,21 @@ final class CatView: NSView {
         let r = NSRect(x: -anim.anchorX * s, y: 0, width: anim.width * s, height: anim.height * s)
         images?.image(fr, of: anim).draw(in: r, from: .zero, operation: .sourceOver, fraction: alpha)
         NSGraphicsContext.restoreGraphicsState()
+    }
+}
+
+/// The colours of Mitty's particles.
+enum Palette {
+    static let heart = NSColor(calibratedRed: 1.0, green: 0.42, blue: 0.52, alpha: 1)
+    static let accent = NSColor(calibratedRed: 0.96, green: 0.62, blue: 0.22, alpha: 1)
+    static let sleepy = NSColor(calibratedRed: 0.55, green: 0.52, blue: 0.80, alpha: 1)
+
+    static func color(_ c: ParticleColor) -> NSColor {
+        switch c {
+        case .heart: return heart
+        case .accent: return accent
+        case .sleepy: return sleepy
+        case .angry: return .systemRed
+        }
     }
 }

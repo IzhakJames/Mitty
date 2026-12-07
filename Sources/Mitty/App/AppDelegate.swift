@@ -31,7 +31,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             return
         }
         let scale = CGFloat((defaults.object(forKey: "scale") as? NSNumber)?.doubleValue ?? 0.85)
-        cat = Cat(lib: lib, scale: scale)
+        cat = Cat(lib: lib, scale: scale, world: World(source: SystemWorldSource()), clock: SystemClock(),
+                  rng: .system(), mouse: NSEvent.mouseLocation)
         cat.clickThrough = defaults.bool(forKey: "clickThrough")
         buildPanel()
         buildMenu()
@@ -82,9 +83,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let dt = min(max(t - lastTick, 0.001), 0.05)
         lastTick = t
         guard panel.isVisible else { return }
-        cat.tick(dt: dt)
-        positionPanel()
         let m = NSEvent.mouseLocation
+        cat.tick(dt: dt, input: CatInput(mouse: m))
+        positionPanel()
         let ignore = !cat.isDragging && (cat.clickThrough || cat.chasing || !cat.contains(point: m))
         if ignore != lastIgnore {
             panel.ignoresMouseEvents = ignore

@@ -13,7 +13,9 @@ final class Cat {
     static let fadeTime = 0.12
 
     let lib: SpriteLibrary
-    let env = World(source: SystemWorldSource())
+    let env: World
+    let clock: Clock
+    var rng: RandomSource
     var sc: CGFloat
 
     var x: CGFloat = 0
@@ -37,7 +39,7 @@ final class Cat {
     var supportID = 0
 
     // mood & timers
-    var energy = Double.random(in: 0.6...1.0)
+    var energy: Double = 0
     var chaseUntil: Double = 0
     var chaseCooldown: Double = 0
     var jumpCooldown: Double = 0
@@ -47,17 +49,17 @@ final class Cat {
     private var petAccum: Double = 0
     var clickTimes: [Double] = []
     private var envTimer: Double = 0
-    var lastInteraction = CACurrentMediaTime()
+    var lastInteraction: Double = 0
     var inBellyRoll = false
     private var sideSitting = false   // seated side-on (groom, yawn, tail flick…) vs facing you
     private var lastFlip: Double = 0
 
     // mouse
-    private(set) var mouse = NSPoint.zero
+    private(set) var mouse = CGPoint.zero
     var mouseSpeed: CGFloat = 0
     var isDragging = false
-    var grab = NSPoint.zero
-    var dragSamples: [(Double, NSPoint)] = []
+    var grab = CGPoint.zero
+    var dragSamples: [(Double, CGPoint)] = []
 
     var clickThrough = false
     var followCursor = false {
@@ -66,7 +68,7 @@ final class Cat {
         }
     }
 
-    var now: Double { CACurrentMediaTime() }
+    var now: Double { clock.now }
     var chasing: Bool { now < chaseUntil }
     var gravity: CGFloat { 2400 }
     var walkSpeed: CGFloat { 90 * sc }
@@ -75,16 +77,21 @@ final class Cat {
     var chaseRunSpeed: CGFloat { runSpeed * 1.15 }
     var margin: CGFloat { 45 * sc }
 
-    init(lib: SpriteLibrary, scale: CGFloat) {
+    /// `mouse` is where the cursor is now; he starts by dropping in above it.
+    init(lib: SpriteLibrary, scale: CGFloat, world: World, clock: Clock, rng: RandomSource, mouse m: CGPoint) {
         self.lib = lib
         self.sc = scale
+        self.env = world
+        self.clock = clock
+        self.rng = rng
         self.player = Player(anim: lib["jump"], seq: [3], durations: [1], loop: true)
-        let m = NSEvent.mouseLocation
+        energy = Double.random(in: 0.6...1.0, using: &self.rng)
+        lastInteraction = clock.now
         mouse = m
         env.refresh(around: m, catHeight: 100 * scale)
         x = min(max(m.x, env.minX + 60), env.maxX - 60)
         y = max(env.floorY, env.ceiling - 100 * scale)
-        facingRight = Bool.random()
+        facingRight = Bool.random(using: &self.rng)
     }
 
     // MARK: animation helpers
@@ -185,14 +192,14 @@ final class Cat {
 
     func rebuildIdle() {
         var seq: [Int] = [0]
-        var durs: [Double] = [Double.random(in: 1.2...3.5)]
-        if Double.random(in: 0..<1) < 0.7 {            // blink
+        var durs: [Double] = [Double.random(in: 1.2...3.5, using: &rng)]
+        if Double.random(in: 0..<1, using: &rng) < 0.7 {            // blink
             seq += [4, 5, 4, 0]
-            durs += [0.06, 0.12, 0.06, Double.random(in: 0.8...2.5)]
+            durs += [0.06, 0.12, 0.06, Double.random(in: 0.8...2.5, using: &rng)]
         }
-        if Double.random(in: 0..<1) < 0.15 {           // perk up and look around
+        if Double.random(in: 0..<1, using: &rng) < 0.15 {           // perk up and look around
             seq += [6, 0]
-            durs += [Double.random(in: 0.8...1.6), 0.6]
+            durs += [Double.random(in: 0.8...1.6, using: &rng), 0.6]
         }
         play("idle", seq: seq, durs: durs, loop: false)
     }
@@ -200,7 +207,7 @@ final class Cat {
     // MARK: main update
 
     func refreshEnvironment() {
-        env.refresh(around: NSPoint(x: x, y: y + 5), catHeight: 95 * sc)
+        env.refresh(around: CGPoint(x: x, y: y + 5), catHeight: 95 * sc)
         if supportID != 0, state != .air, state != .dragged,
            let s = env.surfaces.first(where: { $0.id == supportID && x >= $0.minX - 3 && x <= $0.maxX + 3 }) {
             y = s.y   // ride along when the window he's on moves
@@ -221,8 +228,7 @@ final class Cat {
         }
     }
 
-    private func updateMouse(_ dt: Double) {
-        let m = NSEvent.mouseLocation
+    private func updateMouse(_ dt: Double, to m: CGPoint) {
         let dx = m.x - mouse.x
         let dy = m.y - mouse.y
         let inst = sqrt(dx * dx + dy * dy) / CGFloat(max(dt, 0.001))
@@ -277,7 +283,7 @@ final class Cat {
         nextHeart = now + 0.45
         lastInteraction = now
         spawnHearts(1)
-        if petAccum > 2.5 && state == .idle && pose == .sitting && Double.random(in: 0..<1) < 0.25 {
+        if petAccum > 2.5 && state == .idle && pose == .sitting && Double.random(in: 0..<1, using: &rng) < 0.25 {
             petAccum = 0
             cancelPlans()
             bellyRoll()
@@ -308,9 +314,10 @@ final class Cat {
         particles.removeAll { $0.age >= $0.life }
     }
 
-    func tick(dt: Double) {
+    /// Advances him by `dt` seconds; `input` is what the user is doing right now.
+    func tick(dt: Double, input: CatInput) {
         let t = now
-        updateMouse(dt)
+        updateMouse(dt, to: input.mouse)
         envTimer += dt
         if envTimer > 0.4 {
             envTimer = 0
@@ -353,7 +360,7 @@ final class Cat {
             if t > stateUntil { wake(startled: false) }
         case .play:
             player.update(dt)
-            if t > stateUntil { sitIdle(Double.random(in: 2...5)) }
+            if t > stateUntil { sitIdle(Double.random(in: 2...5, using: &rng)) }
         case .air:
             updateAir(dt)
         case .dragged:
