@@ -1,4 +1,5 @@
 import AppKit
+import MittyCore
 import QuartzCore
 
 extension Cat {

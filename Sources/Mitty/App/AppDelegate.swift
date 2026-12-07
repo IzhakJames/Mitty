@@ -1,4 +1,5 @@
 import AppKit
+import MittyCore
 import QuartzCore
 import ServiceManagement
 
@@ -21,7 +22,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     var loginItem: NSMenuItem?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        guard let lib = SpriteLibrary() else {
+        guard let url = SpriteLibrary.bundledFramesURL(), let lib = try? SpriteLibrary(framesURL: url) else {
             let alert = NSAlert()
             alert.messageText = "Mitty couldn't find his sprites"
             alert.informativeText = "Build the app with build.sh so the frames folder is bundled inside it."
@@ -65,6 +66,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         panel.animationBehavior = .none
         view = CatView(frame: NSRect(origin: .zero, size: size))
         view.cat = cat
+        view.images = SpriteImages(lib: cat.lib)
         panel.contentView = view
         positionPanel()
         panel.orderFrontRegardless()

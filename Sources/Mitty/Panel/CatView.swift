@@ -1,8 +1,10 @@
 import AppKit
+import MittyCore
 
 @MainActor
 final class CatView: NSView {
     weak var cat: Cat?
+    var images: SpriteImages?
     private var downPoint = NSPoint.zero
     private var didDrag = false
 
@@ -75,7 +77,7 @@ final class CatView: NSView {
         t.scaleX(by: flip ? -1 : 1, yBy: 1)
         t.concat()
         let r = NSRect(x: -anim.anchorX * s, y: 0, width: anim.width * s, height: anim.height * s)
-        fr.image.draw(in: r, from: .zero, operation: .sourceOver, fraction: alpha)
+        images?.image(fr, of: anim).draw(in: r, from: .zero, operation: .sourceOver, fraction: alpha)
         NSGraphicsContext.restoreGraphicsState()
     }
 }

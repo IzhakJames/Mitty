@@ -25,9 +25,10 @@ cursor, naps, grooms, and reacts to clicks, petting and dragging.
 - `Package.swift`: targets `Mitty` (the app, Swift 5 language mode for now), `MittyCore`
   (testable code without AppKit; being filled by PLAN.md P1.3–P1.4) and `MittyCoreTests`
   (Swift Testing: `import Testing`, `@Test`, `#expect`; XCTest isn't available).
+- `Sources/MittyCore/Sprites/`: `SpriteLibrary` (loads `manifest.json` + PNGs via ImageIO into
+  `CGImage`s), `Anim` / `Frame`, `AlphaMask` (solid pixels for the click hit-test: alpha ≥ 64,
+  rows from the top) and `Player` (plays frame sequences).
 - `Sources/Mitty/`: the app (AppKit), one folder per area:
-  - `Sprites/Animation.swift` (`Frame`, `Anim`, `SpriteLibrary`: loads `Resources/frames/manifest.json`)
-    and `Sprites/Player.swift` (plays frame sequences).
   - `World/Environment.swift`: walkable surfaces (the floor is `visibleFrame.minY`, i.e. the top of
     the Dock, plus window top edges from `CGWindowListCopyWindowInfo`, with occluded parts cut away).
   - `Cat/Cat.swift`: state (`CatState`), pose (`standing/sitting/lying`), animation helpers and the
@@ -36,6 +37,7 @@ cursor, naps, grooms, and reacts to clicks, petting and dragging.
     `Cat+Chase`, `Cat+Decisions`, `Cat+Interaction` (clicks, drag, hit-test), `Cat+Particles`.
     Most `Cat` members are module-internal so the extensions can share them; P1.4 gives the core a
     proper API.
+  - `Panel/SpriteImages.swift`: wraps each frame's `CGImage` in an `NSImage` once, for drawing.
   - `Panel/CatPanel.swift` / `Panel/CatView.swift`: borderless, non-activating, transparent panel
     that follows the cat. Clicks pass through except on his opaque pixels (alpha hit-test).
   - `App/AppDelegate.swift` (60 Hz timer, panel), `App/StatusMenu.swift` (menu-bar paw menu),

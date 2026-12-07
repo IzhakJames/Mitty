@@ -1,4 +1,5 @@
 import AppKit
+import MittyCore
 
 struct Particle {
     var text: String

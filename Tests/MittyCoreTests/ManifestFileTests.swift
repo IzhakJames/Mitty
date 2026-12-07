@@ -6,10 +6,7 @@ import Testing
 /// Checks on the real sprite files in Resources/frames. These run without a screen.
 @Suite("Sprite manifest on disk")
 struct ManifestFileTests {
-    static let framesURL = URL(fileURLWithPath: #filePath)     // Tests/MittyCoreTests/this file
-        .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        .appendingPathComponent("Resources")
-        .appendingPathComponent(MittyResources.framesFolder)
+    static let framesURL = TestSupport.framesURL
 
     struct Entry {
         let name: String

@@ -1,4 +1,5 @@
 import AppKit
+import MittyCore
 import QuartzCore
 
 extension Cat {
@@ -13,9 +14,8 @@ extension Cat {
         let ly = (p.y - (y - Cat.footPad * sc)) / sc
         guard lx >= 0, ly >= 0 else { return false }
         let px = Int(lx)
-        let py = Int(CGFloat(fr.rep.pixelsHigh) - ly)
-        guard px < fr.rep.pixelsWide, py >= 0, py < fr.rep.pixelsHigh else { return false }
-        return (fr.rep.colorAt(x: px, y: py)?.alphaComponent ?? 0) > 0.25
+        let py = Int(CGFloat(fr.mask.height) - ly)
+        return fr.mask[px, py]
     }
 
     func handleClick() {
