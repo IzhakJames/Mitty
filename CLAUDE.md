@@ -28,9 +28,13 @@ cursor, naps, grooms, and reacts to clicks, petting and dragging.
 - `Sources/MittyCore/Sprites/`: `SpriteLibrary` (loads `manifest.json` + PNGs via ImageIO into
   `CGImage`s), `Anim` / `Frame`, `AlphaMask` (solid pixels for the click hit-test: alpha ≥ 64,
   rows from the top) and `Player` (plays frame sequences).
+- `Sources/MittyCore/World/`: `World` (walkable surfaces: the floor is `visibleFrame.minY`, i.e. the
+  top of the Dock, plus window top edges with occluded parts cut away; `support` / `landing`),
+  `ScreenInfo`, `WindowInfo` (window-server coordinates, y down), `Surface`, and the `WorldSource`
+  protocol that feeds it (the real system in the app, `FakeWorldSource` in tests).
 - `Sources/Mitty/`: the app (AppKit), one folder per area:
-  - `World/Environment.swift`: walkable surfaces (the floor is `visibleFrame.minY`, i.e. the top of
-    the Dock, plus window top edges from `CGWindowListCopyWindowInfo`, with occluded parts cut away).
+  - `World/SystemWorldSource.swift`: copies `NSScreen` and `CGWindowListCopyWindowInfo` into the
+    core's `ScreenInfo` / `WindowInfo`, unfiltered.
   - `Cat/Cat.swift`: state (`CatState`), pose (`standing/sitting/lying`), animation helpers and the
     main `tick`. Behaviours live in extensions: `Cat+Behaviours` (moving, perching, jumping,
     sleeping), `Cat+ExpansionPack1` (groom, yawn, tail flick, belly roll, asking for attention),

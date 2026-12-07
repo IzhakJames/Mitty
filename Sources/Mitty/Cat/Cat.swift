@@ -13,7 +13,7 @@ final class Cat {
     static let fadeTime = 0.12
 
     let lib: SpriteLibrary
-    let env = Environment()
+    let env = World(source: SystemWorldSource())
     var sc: CGFloat
 
     var x: CGFloat = 0
