@@ -18,6 +18,11 @@ cursor, naps, grooms, and reacts to clicks, petting and dragging.
   the project, which iCloud then syncs; the script keeps SwiftPM's cache in Caches instead.
 - Minimum macOS 14 (Swift Testing needs it with the Command Line Tools; there is no Xcode).
 - Compiler warnings fail the build (`-warnings-as-errors`), and so does a failed code signature.
+- Signing: `build.sh` signs as "Mitty Local Signing" (a self-signed identity in the login
+  keychain, made by `tools/signing_cert.sh`; `--status` / `--remove`), or `$MITTY_SIGN_IDENTITY`,
+  else ad hoc. It keeps the designated requirement the same across builds, so Login Items and
+  permissions stick. `codesign --verify --strict` on the `build/` copy may complain about iCloud
+  "detritus"; the staged bundle in Caches is the one that's verified.
 - The bundle is assembled and signed in `~/Library/Caches/com.izhak.mitty.build/app` (SwiftPM's
   cache is next to it in `spm/`), then copied to `build/`. The project lives on an iCloud-synced Desktop, whose file provider adds extended
   attributes that make `codesign` fail intermittently inside the project folder.

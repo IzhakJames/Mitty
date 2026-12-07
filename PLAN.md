@@ -134,6 +134,12 @@ The test suite is described in §6. In this task: Player, manifest, surface buil
 - To share Mitty with other people: a Developer ID certificate ($99/yr) plus notarization
   (`notarytool`). *Open question Q3.*
 - **Acceptance:** `codesign -dv` shows the stable identity, and the login item survives a rebuild and reinstall.
+- **Status (2026-12-07): done for personal use.** `tools/signing_cert.sh` makes the self-signed
+  "Mitty Local Signing" identity in the login keychain (`--status`, `--remove`); `build.sh` signs
+  with it (or `$MITTY_SIGN_IDENTITY`), else ad hoc. The designated requirement is now
+  `identifier "com.izhak.mitty" and certificate leaf = H"7334af15…"`, identical across builds.
+  The login-item half of the acceptance needs an `--install` and a check after the next one.
+  Developer ID and notarization (Q3) are left until you want to share Mitty.
 
 ### P1.8 Launch at login, done properly (S)
 - Keep `SMAppService.mainApp`, but handle `.requiresApproval` by offering to open System Settings

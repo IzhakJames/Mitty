@@ -1,5 +1,11 @@
 # Changelog
 
+## Stable code signature (P1.7, 2026-12-07)
+- Builds are signed with a local certificate, "Mitty Local Signing", so macOS sees every build
+  as the same app; before, each build looked like a new app to Login Items and permissions.
+  `tools/signing_cert.sh` creates it (once), `--status` shows it, `--remove` deletes it.
+  Without it, `build.sh` still signs ad hoc as before.
+
 ## Crash safety (P1.6, 2026-12-07)
 - A missing or broken sprite file now gets a clear message naming it (which file, which
   animation, what's wrong: missing, wrong size, bad field, anchor outside), instead of him

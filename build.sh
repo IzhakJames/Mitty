@@ -4,6 +4,7 @@
 #   ./build.sh --install     also copy to /Applications and launch that copy
 #   ./build.sh --no-launch   build only (doesn't stop a running Mitty)
 #   ./build.sh --test        run the tests first (swift test); stop if they fail
+# Signs as "Mitty Local Signing" if tools/signing_cert.sh made it (or $MITTY_SIGN_IDENTITY), else ad hoc.
 # Options combine. Compiler warnings fail the build.
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -78,7 +79,20 @@ iconutil -c icns Resources/AppIcon.iconset -o "$APP/Contents/Resources/AppIcon.i
 # Copied files carry extended attributes (e.g. quarantine flags on downloaded icons) that
 # codesign rejects as "detritus", so strip them from the bundle before signing it.
 xattr -cr "$APP"
-codesign --force --sign - "$APP"
+# Sign with a stable identity when there is one, so macOS treats every build as the same app
+# (Login Items, permissions): $MITTY_SIGN_IDENTITY, else "Mitty Local Signing" (make it with
+# tools/signing_cert.sh), else ad hoc, which gives each build a new identity.
+IDENTITY="${MITTY_SIGN_IDENTITY:-}"
+if [[ -z "$IDENTITY" ]] && security find-certificate -c "Mitty Local Signing" >/dev/null 2>&1; then
+  IDENTITY="Mitty Local Signing"
+fi
+if [[ -n "$IDENTITY" ]]; then
+  echo "🔏 Signing as \"$IDENTITY\"..."
+  codesign --force --sign "$IDENTITY" "$APP"
+else
+  echo "🔏 Signing ad hoc (run tools/signing_cert.sh once for a stable identity)..."
+  codesign --force --sign - "$APP"
+fi
 codesign --verify --strict "$APP"
 ditto "$APP" "$OUT"
 
