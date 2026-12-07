@@ -22,6 +22,7 @@ extension Cat {
         clickTimes = clickTimes.filter { t - $0 < 2.5 }
         clickTimes.append(t)
         lastInteraction = t
+        if clickTimes.count == 1 { affection = min(1, affection + 0.1) }   // a gentle click, not a barrage
         if state == .air || state == .dragged { return }
         if inBellyRoll {
             // the classic belly trap
@@ -51,40 +52,6 @@ extension Cat {
         default:
             startChase(duration: Double.random(in: 5...9, using: &rng))
         }
-    }
-
-    public func beginDrag(from start: CGPoint) {
-        cancelPlans()
-        chaseUntil = followCursor ? .infinity : 0
-        isDragging = true
-        lastInteraction = now
-        grab = CGPoint(x: x - start.x, y: y - start.y)
-        state = .dragged
-        pose = .standing
-        play(Moves.jumpRising, loop: true)
-        dragSamples = [(now, start)]
-        spawn("!", color: .accent, size: 22)
-    }
-
-    public func drag(to m: CGPoint) {
-        x = m.x + grab.x
-        y = m.y + grab.y
-        let t = now
-        dragSamples.append((t, m))
-        dragSamples = dragSamples.filter { t - $0.0 < 0.12 }
-    }
-
-    public func endDrag() {
-        isDragging = false
-        var v = CGPoint.zero
-        if let first = dragSamples.first, let last = dragSamples.last, last.0 - first.0 > 0.01 {
-            let dt = CGFloat(last.0 - first.0)
-            v = CGPoint(x: (last.1.x - first.1.x) / dt, y: (last.1.y - first.1.y) / dt)
-        }
-        let cap: CGFloat = 1100
-        supportID = 0
-        env.refresh(around: CGPoint(x: x, y: y), catHeight: 95 * sc)
-        launch(vx: max(-cap, min(cap, v.x)), vy: max(-cap, min(cap, v.y)), then: nil)
     }
 
     public func summon() {

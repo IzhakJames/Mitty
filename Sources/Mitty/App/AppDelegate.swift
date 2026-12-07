@@ -47,7 +47,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func panelSize() -> NSSize {
         NSSize(width: ceil(cat.lib.maxHalfWidth * 2 * cat.sc + 70),
-               height: ceil(cat.lib.maxHeight * cat.sc + 100))
+               height: ceil(cat.lib.maxHeight * cat.sc + 100 + CatView.bottomMargin))
     }
 
     private func buildPanel() {
@@ -75,7 +75,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func positionPanel() {
         let size = panel.frame.size
-        panel.setFrameOrigin(NSPoint(x: cat.x - size.width / 2, y: cat.y - Cat.footPad * cat.sc))
+        panel.setFrameOrigin(NSPoint(x: cat.x - size.width / 2, y: cat.y - Cat.footPad * cat.sc - CatView.bottomMargin))
     }
 
     @objc private func tick() {

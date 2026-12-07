@@ -32,7 +32,7 @@ struct ChoreographyTests {
 
     @Test("the table lists every move")
     func tableComplete() {
-        // 22 named moves; update this when adding one, and add it to Moves.all
-        #expect(Moves.all.count == 22)
+        // 33 named moves; update this when adding one, and add it to Moves.all
+        #expect(Moves.all.count == 33)
     }
 }

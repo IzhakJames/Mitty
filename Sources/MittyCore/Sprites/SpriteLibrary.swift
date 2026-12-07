@@ -36,6 +36,10 @@ public final class SpriteLibrary: Sendable {
                   let h = (info["height"] as? NSNumber)?.doubleValue else { continue }
             let anchor = (info["anchor"] as? NSNumber)?.doubleValue ?? w / 2
             let stride = (info["stride"] as? NSNumber)?.doubleValue ?? 0
+            var grab: CGPoint?
+            if let g = info["grab"] as? [NSNumber], g.count == 2 {
+                grab = CGPoint(x: g[0].doubleValue, y: g[1].doubleValue)
+            }
             var frames: [Frame] = []
             for file in files {
                 guard let image = Self.loadImage(base.appendingPathComponent(file)) else { continue }
@@ -43,7 +47,8 @@ public final class SpriteLibrary: Sendable {
             }
             guard !frames.isEmpty else { continue }
             anims[name] = Anim(name: name, frames: frames, width: CGFloat(w), height: CGFloat(h),
-                               anchorX: CGFloat(anchor), facesRight: name != "sleep", stride: CGFloat(stride))
+                               anchorX: CGFloat(anchor), facesRight: name != "sleep", stride: CGFloat(stride),
+                               grab: grab)
             maxHalfWidth = max(maxHalfWidth, CGFloat(max(anchor, w - anchor)))
             maxHeight = max(maxHeight, CGFloat(h))
         }

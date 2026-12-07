@@ -33,9 +33,12 @@ public struct Anim: Sendable {
     /// For gaits (walk, run): how far a planted paw moves back per frame, in sprite px.
     /// Moving `stride * scale` per frame keeps his paws from skating; 0 if unknown.
     public let stride: CGFloat
+    /// For animations where he's held (carry): where the cursor holds him, in sprite px:
+    /// x ahead of the anchor (in the way he faces), y above the ground line.
+    public let grab: CGPoint?
 
     public init(name: String, frames: [Frame], width: CGFloat, height: CGFloat,
-                anchorX: CGFloat, facesRight: Bool, stride: CGFloat) {
+                anchorX: CGFloat, facesRight: Bool, stride: CGFloat, grab: CGPoint? = nil) {
         self.name = name
         self.frames = frames
         self.width = width
@@ -43,5 +46,6 @@ public struct Anim: Sendable {
         self.anchorX = anchorX
         self.facesRight = facesRight
         self.stride = stride
+        self.grab = grab
     }
 }

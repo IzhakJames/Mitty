@@ -1,0 +1,57 @@
+{
+  "comment": "Picked up and carried: 20 frames in two rows with labels, brackets, frame numbers, swing lines and orange '!' marks, all removed. 1-5 pickup (seated, reaching up), 6-8 lifted, 9-14 carried (tail swings), 15-16 released (in the air), 17-20 landing and sitting.",
+  "source": "carry.png",
+  "frames": 20,
+  "scale": 0.43,
+  "scale_note": "Head size (ear tips to eyes) of the upright frames 1-3, 17 and 20 averages 23.8 px at this scale, vs 24.2 in walk/sit/idle. This sheet draws him with a bigger head and a shorter body, so matching his seated height (179 px vs 85: 0.475) instead would make his head 10% too big; head size wins, and he sits 9% shorter.",
+  "head_check_frames": [
+    1,
+    2,
+    3,
+    17,
+    20
+  ],
+  "animations": {
+    "carry": {
+      "frames": [
+        1,
+        20
+      ],
+      "horizontal": {
+        "mode": "body"
+      },
+      "ground": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        17,
+        18,
+        19,
+        20
+      ],
+      "hang": [
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16
+      ],
+      "anchor": {
+        "frame": 20,
+        "match": "sit",
+        "match_frame": 3
+      },
+      "grab": {
+        "below_head": 0.3
+      }
+    }
+  }
+}

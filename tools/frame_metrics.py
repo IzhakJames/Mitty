@@ -102,3 +102,35 @@ def stride_per_frame(masks, loop=True, min_step=4, max_step=25, tol=2.0):
 
 def load_rgba(path):
     return np.asarray(Image.open(path).convert("RGBA"))
+
+
+def eye_mask(rgba):
+    """His green irises (pixels with a clearly green hue)."""
+    a = np.asarray(rgba)
+    hsv = np.asarray(Image.fromarray(np.ascontiguousarray(a[..., :3])).convert("HSV")).astype(int)
+    return (a[..., 3] > 200) & (hsv[..., 0] > 35) & (hsv[..., 0] < 110) & (hsv[..., 1] > 90) & (hsv[..., 2] > 70)
+
+
+def head_size(rgba):
+    """Head size: vertical distance from his ear tips to the centre of his eyes, in px,
+    or nan if his eyes are closed or out of view.
+
+    Used to match the scale of new sheets to the walk/sit/idle rows (about 24 px there).
+    It depends less on how far his head is turned than eye spacing or head width do,
+    but tilting his head back shortens it, so compare upright poses.
+    """
+    import scipy.ndimage as nd
+    a = np.asarray(rgba)
+    sel = eye_mask(a)
+    lab, n = nd.label(sel)
+    if n == 0:
+        return float("nan")
+    sizes = nd.sum(sel, lab, range(1, n + 1))
+    keep = [i + 1 for i in range(n) if sizes[i] >= 0.3 * sizes.max()]
+    ys, xs = np.nonzero(np.isin(lab, keep))
+    ey, ex = ys.mean(), xs.mean()
+    m = a[..., 3] >= 60
+    rows = np.where(m.any(axis=1))[0]
+    d = int(max(8, 0.25 * (rows[-1] - rows[0] + 1)))
+    cols = m[:, max(0, int(ex) - d):int(ex) + d]
+    return float(ey - np.where(cols.any(axis=1))[0][0])

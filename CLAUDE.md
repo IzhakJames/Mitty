@@ -34,9 +34,11 @@ cursor, naps, grooms, and reacts to clicks, petting and dragging.
   protocol that feeds it (the real system in the app, `FakeWorldSource` in tests).
 - `Sources/MittyCore/Cat/`: `Cat.swift`: state (`CatState`), pose (`standing/sitting/lying`),
   animation helpers and the main `tick(dt:input:)`. Behaviours live in extensions: `Cat+Behaviours`
-  (moving, perching, jumping, sleeping), `Cat+ExpansionPack1` (groom, yawn, tail flick, belly roll,
-  asking for attention), `Cat+Chase`, `Cat+Decisions`, `Cat+Interaction` (clicks, drag, hit-test),
-  `Cat+Particles`. Only what the app uses is `public`; the rest is internal to the core (tests see
+  (moving, perching, jumping, sleeping), `Cat+ExpansionPack1` (groom, yawn, tail flick, asking for
+  attention), `Cat+BellyRoll` (rolls over where there's room, belly up 5-15 s, happy face when
+  petted, belly trap), `Cat+Carry` (press and drag: pickup, hanging from the cursor with a pendulum
+  `tilt`, turning to face the way he's moved, thrown with momentum, landing on contact),
+  `Cat+Chase`, `Cat+Decisions`, `Cat+Interaction` (clicks, hit-test), `Cat+Particles`. Only what the app uses is `public`; the rest is internal to the core (tests see
   it via `@testable import`).
 - `Cat/Choreography.swift`: every frame sequence he plays, by name (`Moves.sitFrontToSide`,
   `Moves.jumpLanding`…). Add new sequences there (and to `Moves.all`), not inline: a test checks
@@ -50,7 +52,9 @@ cursor, naps, grooms, and reacts to clicks, petting and dragging.
     core's `ScreenInfo` / `WindowInfo`, unfiltered.
   - `Panel/SpriteImages.swift`: wraps each frame's `CGImage` in an `NSImage` once, for drawing.
   - `Panel/CatPanel.swift` / `Panel/CatView.swift`: borderless, non-activating, transparent panel
-    that follows the cat. Clicks pass through except on his opaque pixels (alpha hit-test).
+    that follows the cat. Clicks pass through except on his opaque pixels (alpha hit-test). The
+    panel reaches `CatView.bottomMargin` below his ground line, and the view rotates him by
+    `cat.tilt` around `cat.tiltPivot` while he's carried.
   - `App/SystemClock.swift`: `CACurrentMediaTime`. `Panel/CatView.swift` also maps `ParticleColor`
     to `NSColor` (`Palette`).
   - `App/AppDelegate.swift` (60 Hz timer, panel), `App/StatusMenu.swift` (menu-bar paw menu),
@@ -60,10 +64,23 @@ cursor, naps, grooms, and reacts to clicks, petting and dragging.
   scale fixes in `SCALE`.
 - `tools/extract_expansion.py`: cuts 4×4 grid expansion sheets (`tools/expansion1.png`) and
   merges them into the manifest. Remove those keys from the manifest before re-running it.
-  (`extract.py` rewrites the manifest from scratch, so after it just run this again.)
+  (`extract.py` rewrites the manifest from scratch, so after it run this and `extract_sheet.py`
+  again.) Its row 0 (an old belly roll) is no longer used.
+- `tools/extract_sheet.py tools/sheets/NAME.json`: the extractor for new sheets (`bellyroll`,
+  `carry`), any layout: finds the sprites by transparency (labels, numbers, motion lines and
+  marks are dropped), scales by the spec's `scale` (chosen by head size), places frames on a
+  shared canvas (`ground` frames on the ground line, `hang` frames by the top of the head),
+  sets the anchor to match the pose it starts from (`anchor`) and eases into the pose it ends in
+  (`end_anchor`), and writes the `grab` point for carried animations. It replaces only its own
+  manifest keys and fails on clipped frames or a head size more than 8 % off.
+- `tools/contact_sheet.py ANIM…`: every frame at 3× with ground line and anchor, next to walk and
+  sit for scale, in `previews/`; flags detached pieces, leftover orange marks and clipping.
+- `tools/preview_sequences.py`: GIFs of the belly roll and carry at real speed, with the sit
+  frames they hand over from and to, in `previews/`.
 - `tools/frame_metrics.py`: shared frame measurements (body reference, eyes, paw contacts, stride).
 - `tools/check_registration.py`: prints body drift per animation; exits 1 if locomotion frames
-  aren't body-registered. Run it after any re-extraction.
+  aren't body-registered, or if a hand-over (`HANDOFF`: belly roll start/end, carry) doesn't line
+  up with the pose it meets. Run it after any re-extraction.
 - `tools/preview_walk.py`: before/after GIF of the walk or run at real speed, in `previews/`
   (`--before REV` picks the git revision to compare with).
 - Python tools need Pillow, NumPy and SciPy (pinned in `tools/requirements.txt`):
@@ -74,6 +91,9 @@ cursor, naps, grooms, and reacts to clicks, petting and dragging.
 ## Rules for sprites & animation
 - Every animation must be at the walk/sit-row scale (judge by head size). The source sheets
   draw rows at different sizes; mismatches make him visibly grow or shrink between poses.
+  `frame_metrics.head_size` (ear tips to eyes) is about 24 px in walk/sit/idle; it's noisy per
+  frame, so compare the mean of a few upright frames, and check side by side on the contact
+  sheet. Seated height (85 px) is a second opinion; when art draws him chunkier, head size wins.
 - Frames are bottom-aligned with 4 px of transparent padding under the paws (`Cat.footPad`).
 - `anchor` is the x of his body centre, so he doesn't slide sideways when the animation changes.
 - Locomotion frames must be body-registered: within walk, run and jump (and sit frames 1–3),
@@ -90,6 +110,10 @@ cursor, naps, grooms, and reacts to clicks, petting and dragging.
   `sit` frame index 3 (the ¾ view): see `ensureSitting(side:)` / `ensureStanding`.
   Crossfades (`startFade`) are only for lying↔sitting and the belly roll.
 - Front↔side turns: `Moves.sitSideFrame` (sit index 3) is the ¾ view they go through.
+- The belly roll starts from standing (sit frame 1 / walk) and ends sitting side-on (sit frame 4);
+  carry starts and ends sitting side-on. Their art is drawn in a different style, so leaving
+  them blends briefly (`Cat.blendsOut`). Carried (`hang`) frames hang above the ground line:
+  `Cat.hangGap` makes him land when his lowest pixel touches down.
 
 ## Roadmap (user's plan)
 1. Foundation: runs natively. ✅ Running on the user's Mac.

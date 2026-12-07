@@ -107,17 +107,6 @@
   "height": 108,
   "anchor": 87.36
  },
- "roll": {
-  "frames": [
-   "roll_1.png",
-   "roll_2.png",
-   "roll_3.png",
-   "roll_4.png"
-  ],
-  "width": 117,
-  "height": 71,
-  "anchor": 63.81
- },
  "groom": {
   "frames": [
    "groom_1.png",
@@ -150,5 +139,67 @@
   "width": 109,
   "height": 95,
   "anchor": 80.34
+ },
+ "bellyroll": {
+  "frames": [
+   "bellyroll_1.png",
+   "bellyroll_2.png",
+   "bellyroll_3.png",
+   "bellyroll_4.png",
+   "bellyroll_5.png",
+   "bellyroll_6.png",
+   "bellyroll_7.png",
+   "bellyroll_8.png",
+   "bellyroll_9.png",
+   "bellyroll_10.png",
+   "bellyroll_11.png",
+   "bellyroll_12.png",
+   "bellyroll_13.png",
+   "bellyroll_14.png",
+   "bellyroll_15.png",
+   "bellyroll_16.png",
+   "bellyroll_17.png",
+   "bellyroll_18.png",
+   "bellyroll_19.png",
+   "bellyroll_20.png",
+   "bellyroll_21.png",
+   "bellyroll_22.png",
+   "bellyroll_23.png",
+   "bellyroll_24.png"
+  ],
+  "width": 174,
+  "height": 98,
+  "anchor": 69.54
+ },
+ "carry": {
+  "frames": [
+   "carry_1.png",
+   "carry_2.png",
+   "carry_3.png",
+   "carry_4.png",
+   "carry_5.png",
+   "carry_6.png",
+   "carry_7.png",
+   "carry_8.png",
+   "carry_9.png",
+   "carry_10.png",
+   "carry_11.png",
+   "carry_12.png",
+   "carry_13.png",
+   "carry_14.png",
+   "carry_15.png",
+   "carry_16.png",
+   "carry_17.png",
+   "carry_18.png",
+   "carry_19.png",
+   "carry_20.png"
+  ],
+  "width": 112,
+  "height": 121,
+  "anchor": 45.63,
+  "grab": [
+   31.1,
+   81.4
+  ]
  }
 }

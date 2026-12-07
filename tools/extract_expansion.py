@@ -15,8 +15,8 @@ from PIL import Image
 REF_SIT_HEIGHT = 85           # seated height in the walk/sit rows (sit_5.png), the reference scale
 
 # name, row index, anchor offset inside the cell (px, sheet scale), measure-for-scale?
+# Row 0 (a belly roll) is no longer used: tools/sheets/bellyroll.png replaced it.
 ROWS = [
-    ("roll",      0, 165, False),
     ("groom",     1, 195, False),
     ("yawn",      2, 195, False),
     ("tailflick", 3, 215, True),   # plain seated pose: used to compute the scale
@@ -33,7 +33,7 @@ objs = [(i + 1, s) for i, s in enumerate(nd.find_objects(lab))
         if s is not None and (s[0].stop - s[0].start) * (s[1].stop - s[1].start) > 2000]
 
 cell_w = W / COLS
-row_h = H / len(ROWS)
+row_h = H / 4                 # the sheet has 4 rows
 
 def frames_in_row(r):
     out = [(i, s) for i, s in objs if r * row_h <= (s[0].start + s[0].stop) / 2 < (r + 1) * row_h]

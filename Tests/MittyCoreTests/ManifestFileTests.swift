@@ -34,7 +34,7 @@ struct ManifestFileTests {
         let names = Set(try Self.load().map(\.name))
         // Cat.swift plays these by name; a missing one silently falls back to idle.
         for needed in ["idle", "walk", "run", "sit", "sleep", "jump", "play", "stretch",
-                       "roll", "groom", "yawn", "tailflick"] {
+                       "groom", "yawn", "tailflick", "bellyroll", "carry"] {
             #expect(names.contains(needed), "manifest has no \(needed)")
         }
     }

@@ -1,0 +1,80 @@
+# Changelog
+
+## Belly roll and carrying (2026-12-07)
+
+### New
+- **Belly roll** (new art, 24 frames). From standing he lowers himself, lies on his side, rolls
+  onto his back and looks at you, then stays belly up for 5-15 s, now and then blinking or
+  shifting his paws. He rolls back over and sits up side-on.
+  - He does it on his own now and then, more often after gentle clicks and petting (a new
+    `affection` level that fades over about 10 minutes). Sustained petting while he sits can
+    also tip him over.
+  - Pet him while he's on his back: eyes squeezed shut, kneading the air, hearts, and he stays
+    longer.
+  - Click his belly and it's still the belly trap, now with the new roll-back frames. Interrupted
+    while still lying down, he gets back up the way he came instead of snapping to another pose.
+  - He doesn't roll over where he'd hang off the end of a window or the screen: he walks over
+    to where there's room first, or skips it if the window is too short.
+- **Picking him up** (new art, 20 frames). Press on him and drag (a plain click still does what
+  it did). He looks up, reaches for your hand and is lifted off his paws, closes his eyes and
+  hangs from the cursor, dozing and peeking at you.
+  - No snapping: he starts from where you grabbed him and eases over to hang from his chest,
+    keeping a little of where you grabbed him sideways. His head stays put as his paws leave
+    the ground.
+  - He swings like a pendulum when you move him (body and tail lag behind, then settle when
+    you stop), and the tail-sway frames play while he's moving.
+  - He turns to face the way you move him, around the spot you're holding.
+  - Let go and he falls with your throw's momentum, facing the way he flies (and turning if he
+    bounces off the screen edge). His legs reach down as he falls, and he only plays the landing
+    when he touches a surface, then sits.
+  - He can't be pushed down into the Dock while held. Chasing is paused while he's held.
+
+### Changed
+- The old 4-frame belly roll (`roll`, from Expansion 1) is gone; the new one replaces it.
+- Leaving the belly roll or carry blends briefly into the sit frames, because the new sheets are
+  drawn in a slightly different style. Falling off a window mid-roll blends too.
+- The window reaches 16 pt below his paws, so a swinging tail is never cut off.
+
+### Sprites and tools
+- `tools/extract_sheet.py` with specs in `tools/sheets/`: finds the sprites by transparency, so
+  labels, brackets, frame numbers, motion lines and "!" marks are dropped and no pixel from a
+  neighbouring frame leaks in. Every frame came out as one piece with ears, whiskers, paws and
+  tail intact.
+- **Scale**, matched to his walk/sit head size:
+  - Carry is 0.43, at a mean head size 2% under walk/sit/idle. That sheet draws him with a
+    bigger head and a shorter body, so he sits 9% shorter.
+  - Belly roll is 0.47, at a head size 7% small and a seated height 5% tall. The two measures
+    disagree for this art, and 0.47 keeps both within 8%.
+- **Placement:**
+  - Grounded frames share one ground line.
+  - Carried frames are aligned by the top of his head, so he hangs steadily from the cursor.
+  - The belly roll starts exactly where walking/standing puts his body and eases into the
+    sit-side pose over its last 10 frames (a 10.8 px correction spread across them).
+  - Carry is body-registered to the sit-side pose (all frames within 0.1 px).
+- Each frame is resampled once from the sheet (Lanczos, premultiplied alpha, sub-pixel exact).
+  Nearest-neighbour would alias badly at these downscales, and the app already draws with
+  high-quality interpolation.
+- `tools/contact_sheet.py` and `tools/preview_sequences.py` for checking frames by eye.
+- `tools/check_registration.py` now also checks that the new animations line up with the poses
+  they hand over to.
+- `tools/preview_walk.py` reads walk/run speeds from their new home in `Cat.swift`.
+
+### Tests
+- 16 new tests (60 in all):
+  - Carrying:
+    - the grab data;
+    - he follows the cursor without jumping more than 6 pt in a tick;
+    - he swings and settles;
+    - he lands only on contact;
+    - a throw keeps its momentum;
+    - not through the Dock;
+    - he faces the way he's carried and thrown;
+    - picked up mid-roll.
+  - Belly roll:
+    - the full roll lasts 5-15 s;
+    - he avoids window edges;
+    - no roll on a short window;
+    - petting gives the happy face;
+    - the belly trap;
+    - an early interrupt;
+    - affection.

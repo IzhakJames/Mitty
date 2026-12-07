@@ -4,7 +4,8 @@ to check for sliding and skating without recording the screen.
 Usage: preview_walk.py [--anim walk|run] [--before REV] [--scale 0.85] [--seconds 6] [--out PATH]
 
 "before" is the frames and speed at git revision REV (default HEAD); "after" is the
-working tree. Speeds are read from Sources/Mitty.swift (walkSpeed / runSpeed), and
+working tree. Speeds are read from Cat.swift (walkSpeed / runSpeed; Sources/Mitty.swift in
+revisions before the package split), and
 frame times follow the app's rule: stride * scale / speed when the manifest has a
 "stride" for the gait, else the old fixed 0.1 s (walk) / 0.065 s (run).
 
@@ -32,13 +33,23 @@ def read(rev, path, binary=False):
     return data if binary else data.decode()
 
 
+SPEED_FILES = ["Sources/MittyCore/Cat/Cat.swift", "Sources/Mitty.swift"]
+
+
 def version(rev, anim):
     manifest = json.loads(read(rev, "Resources/frames/manifest.json"))[anim]
-    swift = read(rev, "Sources/Mitty.swift")
     var = "runSpeed" if anim == "run" else "walkSpeed"
-    m = re.search(var + r": CGFloat \{ ([\d.]+) \* sc \}", swift)
+    m = None
+    for path in SPEED_FILES:                        # where Cat lived over time, newest first
+        try:
+            swift = read(rev, path)
+        except (OSError, subprocess.CalledProcessError):
+            continue
+        m = re.search(var + r": CGFloat \{ ([\d.]+) \* sc \}", swift)
+        if m:
+            break
     if not m:
-        raise SystemExit(f"couldn't find {var} in Sources/Mitty.swift at {rev or 'working tree'}")
+        raise SystemExit(f"couldn't find {var} in {' or '.join(SPEED_FILES)} at {rev or 'working tree'}")
     speed = float(m.group(1))                      # px/s at scale 1
     frames = [Image.open(io.BytesIO(read(rev, "Resources/frames/" + f, binary=True))).convert("RGBA")
               for f in manifest["frames"]]

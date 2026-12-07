@@ -5,6 +5,9 @@ import Foundation
 
 public enum Pose: Sendable { case standing, sitting, lying }
 public enum CatState: Sendable { case idle, oneShot, hold, move, sleep, play, air, dragged, chase, chaseWatch }
+/// While he's held (`CatState.dragged`): reaching up and being lifted, his eyes closing,
+/// then hanging from the cursor.
+enum CarryPhase { case pickup, lift, held }
 
 /// Mitty: his state machine, physics and behaviour. Drive him with `tick(dt:input:)` and
 /// the interaction methods; draw him from `player`, `fade`, `particles` and his position.
@@ -54,15 +57,32 @@ public final class Cat {
     private var envTimer: Double = 0
     var lastInteraction: Double = 0
     var inBellyRoll = false
-    private var sideSitting = false   // seated side-on (groom, yawn, tail flick…) vs facing you
-    private var lastFlip: Double = 0
+    /// Until when he shows his happy face on his back (being petted).
+    var happyUntil: Double = 0
+    /// 0…1: goes up with gentle clicks and petting, fades over minutes; makes belly rolls likelier.
+    var affection: Double = 0
+    var sideSitting = false   // seated side-on (groom, yawn, tail flick…) vs facing you
+    var lastFlip: Double = 0
 
     // mouse
     private(set) var mouse = CGPoint.zero
     var mouseSpeed: CGFloat = 0
     public internal(set) var isDragging = false
+    /// While held: his position minus the cursor's, easing from where he was grabbed to
+    /// `grabTarget` (hanging from his grab point).
     var grab = CGPoint.zero
+    var grabTarget = CGPoint.zero
+    var dragPoint = CGPoint.zero
     var dragSamples: [(Double, CGPoint)] = []
+    var dragVelocity = CGPoint.zero
+    var carryPhase = CarryPhase.pickup
+    var lastCarryMove: Double = 0
+    /// Falling after being let go (plays the carry frames, lands with `Moves.carryLand`).
+    var droppedFromCarry = false
+    /// How far he's swinging while held, in radians (counterclockwise on screen), around
+    /// `tiltPivot`. Eases back to 0 once he's let go.
+    public internal(set) var tilt: CGFloat = 0
+    var tiltSpeed: CGFloat = 0
 
     public var clickThrough = false
     public var followCursor = false {
@@ -102,6 +122,10 @@ public final class Cat {
     /// Whether `anim` must be mirrored to face his way.
     public func flip(for anim: Anim) -> Bool { facingRight != anim.facesRight }
 
+    /// Animations drawn in a different style from the sit frames they hand over to (the belly
+    /// roll and carry sheets): blend briefly when leaving them.
+    static func blendsOut(_ anim: String) -> Bool { anim == "bellyroll" || anim == "carry" }
+
     func startFade() {
         fade = (player.frame, player.anim, flip(for: player.anim), Cat.fadeTime)
     }
@@ -112,7 +136,7 @@ public final class Cat {
         let ds = durs ?? Array(repeating: dur, count: sq.count)
         player = Player(anim: a, seq: sq, durations: ds, loop: loop)
         switch name {
-        case "groom", "yawn", "tailflick", "play", "roll": sideSitting = true
+        case "groom", "yawn", "tailflick", "play", "bellyroll", "carry": sideSitting = true
         case "sit": sideSitting = (sq.last == Moves.sitSideFrame)
         default: sideSitting = false
         }
@@ -160,10 +184,8 @@ public final class Cat {
                 then()
             }
         case .sitting:
-            if player.name == "roll" {
-                startFade()
-                then()
-            } else if side && !sideSitting {
+            if Cat.blendsOut(player.name) { startFade() }
+            if side && !sideSitting {
                 oneShot(Moves.sitFrontToSide, durs: [0.08, 0.12]) { then() }
             } else if !side && sideSitting {
                 oneShot(Moves.sitSideToFront, durs: [0.12, 0.08]) { then() }
@@ -175,8 +197,8 @@ public final class Cat {
 
     func ensureStanding(_ then: @escaping () -> Void) {
         if pose == .standing { then(); return }
-        if pose == .lying || player.name == "roll" { startFade() }
-        let move = (sideSitting && player.name != "roll") ? Moves.sitSideToStand : Moves.sitFrontToStand
+        if pose == .lying || Cat.blendsOut(player.name) { startFade() }
+        let move = (sideSitting && pose == .sitting) ? Moves.sitSideToStand : Moves.sitFrontToStand
         oneShot(move, dur: 0.075) { [unowned self] in
             self.pose = .standing
             then()
@@ -278,9 +300,18 @@ public final class Cat {
         let hi = env.maxX - margin
         if x < lo { x = lo; vx = abs(vx) * 0.3 }
         if x > hi { x = hi; vx = -abs(vx) * 0.3 }
+        if droppedFromCarry && abs(vx) > 30 * sc && (vx > 0) != facingRight {
+            facingRight = vx > 0          // bounced off the side of the screen: face the new way
+        }
         if y > env.ceiling - 95 * sc { y = env.ceiling - 95 * sc; vy = min(vy, 0) }
-        if vy <= 0 && player.seq.first != Moves.jumpFalling.frames.first { play(Moves.jumpFalling, loop: true) }
-        if vy <= 0, let s = env.landing(x: x, fromY: prevY, toY: y) {
+        if droppedFromCarry {
+            if vy < -250 && player.seq != Moves.carryFall.frames { play(Moves.carryFall, loop: true) }
+        } else if vy <= 0 && player.seq.first != Moves.jumpFalling.frames.first {
+            play(Moves.jumpFalling, loop: true)
+        }
+        // he lands when his lowest pixel touches down (hanging frames don't reach the ground line)
+        let gap = droppedFromCarry ? hangGap * sc : 0
+        if vy <= 0, let s = env.landing(x: x, fromY: prevY + gap, toY: y + gap) {
             y = s.y
             supportID = s.id
             vx = 0
@@ -298,11 +329,15 @@ public final class Cat {
         guard petAccum > 0.5, now > nextHeart else { return }
         nextHeart = now + 0.45
         lastInteraction = now
+        affection = min(1, affection + 0.04)
         spawnHearts(1)
-        if petAccum > 2.5 && state == .idle && pose == .sitting && Double.random(in: 0..<1, using: &rng) < 0.25 {
+        if petAccum > 2.5 && state == .idle && pose == .sitting
+            && Double.random(in: 0..<1, using: &rng) < 0.25 + 0.35 * affection,
+           let spot = bellyRollSpot(), abs(spot.x - x) < 1 {
+            // happy enough to roll over right here (not if he'd have to walk away from your hand)
             petAccum = 0
             cancelPlans()
-            bellyRoll()
+            bellyRoll(canWalk: false)
             return
         }
         switch state {
@@ -313,6 +348,9 @@ public final class Cat {
             stateUntil = max(stateUntil, now + 3)
         case .hold where inBellyRoll:
             stateUntil = max(stateUntil, now + 2)
+            let wasHappy = now < happyUntil
+            happyUntil = now + 1.2
+            if !wasHappy { rebuildBellyUp() }    // eyes squeezed shut, kneading the air
         case .sleep:
             stateUntil = max(stateUntil, now + 10)
         default:
@@ -344,6 +382,8 @@ public final class Cat {
             fade = f.t > 0 ? f : nil
         }
         if state != .sleep { energy = max(0, energy - dt / 1200) }
+        affection = max(0, affection - dt / 600)
+        if state != .dragged { relaxTilt(dt) }
 
         switch state {
         case .idle:
@@ -359,6 +399,7 @@ public final class Cat {
             }
         case .hold:
             player.update(dt)
+            if inBellyRoll && player.finished { rebuildBellyUp() }
             if t > stateUntil {
                 let n = next
                 next = nil
@@ -380,7 +421,7 @@ public final class Cat {
         case .air:
             updateAir(dt)
         case .dragged:
-            player.update(dt)
+            updateCarry(dt)
         case .chase:
             updateChase(dt)
         case .chaseWatch:

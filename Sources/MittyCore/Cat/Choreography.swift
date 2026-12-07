@@ -48,9 +48,44 @@ public enum Moves {
     public static let groomWipe = Move("groom", [2, 3, 2])
     public static let groomEnd = Move("groom", [1, 0])
     public static let yawn = Move("yawn", [0, 1, 2, 3, 0])
-    public static let rollOver = Move("roll", [0, 0, 1, 2])
-    public static let rollWiggle = Move("roll", [2, 3, 3, 2, 3])
-    public static let rollBack = Move("roll", [3, 2, 1, 0])
+
+    // MARK: belly roll (bellyroll_1-24): standing, lie down, roll over, belly up, sit up
+    /// Frames 1-10: from standing, lowers himself, lies on his side, rolls onto his back.
+    public static let bellyRollDown = Move("bellyroll", Array(0...9))
+    /// Frame 10: on his back, paws up, looking at you.
+    public static let bellyRollLook = Move("bellyroll", [9])
+    /// Frame 11 and back: his paws shift.
+    public static let bellyRollPaws = Move("bellyroll", [10, 9])
+    /// Frame 12: eyes closed for a moment.
+    public static let bellyRollBlink = Move("bellyroll", [11])
+    /// Frames 12-14: eyes squeezed shut, kneading the air (being petted).
+    public static let bellyRollHappy = Move("bellyroll", [11, 12, 13, 12])
+    /// Frames 15-24: rolls back onto his side and sits up side-on (ends like sit frame 4).
+    public static let bellyRollUp = Move("bellyroll", Array(14...23))
+    /// Up to frame 6 he's still on his paws (lying down, not yet on his side).
+    public static let bellyRollLastUpright = 5
+    /// Interrupted while lying down: back up from frame index `i` of `bellyRollDown`.
+    public static func bellyRollStandUp(from i: Int) -> Move {
+        Move("bellyroll", Array((0...min(max(i, 0), bellyRollLastUpright)).reversed()))
+    }
+
+    // MARK: carry (carry_1-20): picked up, carried, put down
+    /// Frames 2-5: looks up at the hand, reaches up, is lifted off his paws.
+    public static let carryPickup = Move("carry", [1, 2, 3, 4])
+    /// Frames 6-8: hanging, eyes closing contentedly.
+    public static let carryLift = Move("carry", [5, 6, 7])
+    /// Frame 11: dozing in your hand.
+    public static let carryRest = Move("carry", [10])
+    /// Frames 13, 9, 13: a sleepy peek, eyes open, and closed again.
+    public static let carryPeek = Move("carry", [12, 8, 12])
+    /// Frames 9-14 and back: tail and paws swaying while he's moved around.
+    public static let carrySwing = Move("carry", [8, 9, 10, 11, 12, 13, 12, 11, 10, 9])
+    /// Frame 15: just let go, eyes wide.
+    public static let carryDrop = Move("carry", [14])
+    /// Frame 16: falling, legs reaching for the ground.
+    public static let carryFall = Move("carry", [15])
+    /// Frames 17-20: touches down, settles, sits side-on (ends like sit frame 4).
+    public static let carryLand = Move("carry", [16, 17, 18, 19])
 
     /// All of the above, for tests.
     public static let all: [String: Move] = [
@@ -61,6 +96,10 @@ public enum Moves {
         "sitFrontToSide": sitFrontToSide, "sitSideToFront": sitSideToFront,
         "sitFrontToStand": sitFrontToStand, "sitSideToStand": sitSideToStand,
         "tailFlick": tailFlick, "groomStart": groomStart, "groomWipe": groomWipe, "groomEnd": groomEnd,
-        "yawn": yawn, "rollOver": rollOver, "rollWiggle": rollWiggle, "rollBack": rollBack,
+        "yawn": yawn,
+        "bellyRollDown": bellyRollDown, "bellyRollLook": bellyRollLook, "bellyRollPaws": bellyRollPaws,
+        "bellyRollBlink": bellyRollBlink, "bellyRollHappy": bellyRollHappy, "bellyRollUp": bellyRollUp,
+        "carryPickup": carryPickup, "carryLift": carryLift, "carryRest": carryRest, "carryPeek": carryPeek,
+        "carrySwing": carrySwing, "carryDrop": carryDrop, "carryFall": carryFall, "carryLand": carryLand,
     ]
 }

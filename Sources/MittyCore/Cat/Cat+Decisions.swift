@@ -18,7 +18,7 @@ extension Cat {
         options.append((1.4, { [unowned self] in self.groom() }))
         options.append((energy < 0.5 ? 1.0 : 0.3, { [unowned self] in self.yawn { [unowned self] in self.settle() } }))
         options.append((0.8, { [unowned self] in self.tailFlick(for: Double.random(in: 3...6, using: &rng)) { [unowned self] in self.settle() } }))
-        options.append((0.7, { [unowned self] in self.bellyRoll() }))
+        options.append((0.7 + 2 * affection, { [unowned self] in self.bellyRoll() }))
         if now - lastInteraction > 20 * 60 && energy > 0.3 && mouseOnMyScreen {
             options.append((5.0, { [unowned self] in self.demandAttention() }))
         }

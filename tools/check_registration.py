@@ -12,7 +12,9 @@ anchor, plus the spread (max - min) of:
 It fails (exit 1) if:
   - a looping locomotion animation (LOCOMOTION) moves his body by more than MAX_SPREAD px,
   - or a body-registered frame (REGISTERED) puts his body more than MAX_SPREAD px away
-    from where the walk puts it, which would make him lurch when the animation changes.
+    from where the walk puts it, which would make him lurch when the animation changes,
+  - or a frame he hands over from or to another animation (HANDOFF) puts his body more
+    than MAX_SPREAD px away from where that animation's frame has it.
 """
 import json, os, sys
 import numpy as np
@@ -24,6 +26,14 @@ MAX_SPREAD = 2.0
 LOCOMOTION = ["walk", "run"]
 # animation -> frame indices that extract.py registers to the walk's body position
 REGISTERED = {"walk": None, "run": None, "jump": None, "sit": [0, 1, 2]}
+# (animation, frames) -> (animation, frame) whose body position they must match: where
+# one animation starts from or ends in another's pose (extract_sheet.py's anchors)
+SIT_SIDE = ("sit", 3)
+HANDOFF = {
+    ("bellyroll", (0,)): ("walk", None),          # starts standing
+    ("bellyroll", (-1,)): SIT_SIDE,               # ends sitting side-on
+    ("carry", None): SIT_SIDE,                    # body-registered throughout
+}
 
 frames_dir = sys.argv[1] if len(sys.argv) > 1 else os.path.join(
     os.path.dirname(os.path.abspath(__file__)), "..", "Resources", "frames")
@@ -68,10 +78,21 @@ for name, info in manifest.items():
             if abs(body[i] - walk_offset) > MAX_SPREAD:
                 failures.append(f"{name}_{i + 1}: body is {body[i] - walk_offset:+.1f} px from the walk's position")
 
+for (name, idx), (other, k) in HANDOFF.items():
+    if name not in manifest:
+        failures.append(f"{name}: missing from the manifest")
+        continue
+    body = offsets(name)
+    want = walk_offset if k is None else offsets(other)[k]
+    for i in (idx if idx is not None else range(len(body))):
+        if abs(body[i] - want) > MAX_SPREAD:
+            failures.append(f"{name}_{range(len(body))[i] + 1}: body is {body[i] - want:+.1f} px from "
+                            f"{other}{'' if k is None else '_' + str(k + 1)}'s position")
+
 print(f"\nwalk body reference: {walk_offset:.1f} px ahead of the anchor")
 if failures:
     print("\nFAIL")
     for f in failures:
         print("  " + f)
     sys.exit(1)
-print("OK: locomotion frames are body-registered")
+print("OK: locomotion frames are body-registered, handoffs line up")

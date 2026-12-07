@@ -5,6 +5,8 @@ import MittyCore
 final class CatView: NSView {
     weak var cat: Cat?
     var images: SpriteImages?
+    /// Room under his ground line, for a tail swinging below it while he's carried.
+    static let bottomMargin: CGFloat = 16
     private var downPoint = NSPoint.zero
     private var didDrag = false
 
@@ -43,20 +45,32 @@ final class CatView: NSView {
         NSGraphicsContext.current?.imageInterpolation = .high
         let cx = bounds.midX
         let s = cat.sc
+        let bottom = CatView.bottomMargin           // his ground line is footPad above this
 
         if cat.state != .air && cat.state != .dragged {
             let w = (cat.pose == .lying ? 90 : 62) * s
-            let shadow = NSBezierPath(ovalIn: NSRect(x: cx - w / 2, y: Cat.footPad * s - 3 * s, width: w, height: 7 * s))
+            let shadow = NSBezierPath(ovalIn: NSRect(x: cx - w / 2, y: bottom + Cat.footPad * s - 3 * s, width: w, height: 7 * s))
             NSColor(calibratedWhite: 0, alpha: 0.13).setFill()
             shadow.fill()
         }
 
-        drawFrame(cat.player.frame, anim: cat.player.anim, flip: cat.flip(for: cat.player.anim), alpha: 1, cx: cx, s: s)
-        if let f = cat.fade {
-            drawFrame(f.frame, anim: f.anim, flip: f.flip, alpha: CGFloat(f.t / Cat.fadeTime), cx: cx, s: s)
+        NSGraphicsContext.saveGraphicsState()
+        if cat.tilt != 0 {
+            // swinging from where he's held
+            let p = cat.tiltPivot
+            let t = NSAffineTransform()
+            t.translateX(by: cx + p.x, yBy: bottom + Cat.footPad * s + p.y)
+            t.rotate(byRadians: cat.tilt)
+            t.translateX(by: -(cx + p.x), yBy: -(bottom + Cat.footPad * s + p.y))
+            t.concat()
         }
+        drawFrame(cat.player.frame, anim: cat.player.anim, flip: cat.flip(for: cat.player.anim), alpha: 1, cx: cx, y: bottom, s: s)
+        if let f = cat.fade {
+            drawFrame(f.frame, anim: f.anim, flip: f.flip, alpha: CGFloat(f.t / Cat.fadeTime), cx: cx, y: bottom, s: s)
+        }
+        NSGraphicsContext.restoreGraphicsState()
 
-        let base = Cat.footPad * s
+        let base = bottom + Cat.footPad * s
         for p in cat.particles {
             let k = p.age / p.life
             let alpha = CGFloat(max(0, 1 - k * k))
@@ -70,10 +84,10 @@ final class CatView: NSView {
         }
     }
 
-    private func drawFrame(_ fr: Frame, anim: Anim, flip: Bool, alpha: CGFloat, cx: CGFloat, s: CGFloat) {
+    private func drawFrame(_ fr: Frame, anim: Anim, flip: Bool, alpha: CGFloat, cx: CGFloat, y: CGFloat, s: CGFloat) {
         NSGraphicsContext.saveGraphicsState()
         let t = NSAffineTransform()
-        t.translateX(by: cx, yBy: 0)
+        t.translateX(by: cx, yBy: y)
         t.scaleX(by: flip ? -1 : 1, yBy: 1)
         t.concat()
         let r = NSRect(x: -anim.anchorX * s, y: 0, width: anim.width * s, height: anim.height * s)

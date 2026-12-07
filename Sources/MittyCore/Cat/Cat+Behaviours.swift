@@ -145,6 +145,7 @@ extension Cat {
         next = nil
         inBellyRoll = false
         if pose == .lying { spawn("!", color: .accent) }
+        if pose == .lying || Cat.blendsOut(player.name) { startFade() }
         vx = v
         vy = 0
         state = .air
@@ -153,6 +154,10 @@ extension Cat {
     }
 
     func land() {
+        if droppedFromCarry {
+            landFromCarry()
+            return
+        }
         oneShot(Moves.jumpLanding, dur: 0.08) { [unowned self] in
             self.pose = .standing
             let then = self.airThen

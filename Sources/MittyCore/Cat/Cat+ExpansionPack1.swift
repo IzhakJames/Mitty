@@ -2,7 +2,7 @@ import CoreGraphics
 import Foundation
 
 extension Cat {
-    // MARK: expansion pack 1: grooming, yawning, tail flicking, belly roll
+    // MARK: expansion pack 1: grooming, yawning, tail flicking (the belly roll is in Cat+BellyRoll)
 
     func groom() {
         ensureSitting(side: true) { [unowned self] in
@@ -32,28 +32,6 @@ extension Cat {
     func tailFlick(for duration: Double, then: @escaping () -> Void) {
         ensureSitting(side: true) { [unowned self] in
             self.hold(Moves.tailFlick, dur: 0.11, for: duration, then: then)
-        }
-    }
-
-    func bellyRoll() {
-        ensureSitting(side: true) { [unowned self] in
-            self.startFade()   // side-sitting -> lying on his side
-            self.inBellyRoll = true
-            self.oneShot(Moves.rollOver, durs: [0.45, 0.2, 0.18, 0.2]) { [unowned self] in
-                self.spawnHearts(1)
-                // wiggle on his back, paws in the air
-                self.hold(Moves.rollWiggle, dur: 0.35, for: Double.random(in: 3...7, using: &rng)) { [unowned self] in
-                    self.rollBack(grumpy: false)
-                }
-            }
-        }
-    }
-
-    func rollBack(grumpy: Bool) {
-        inBellyRoll = false
-        if grumpy { spawn("💢", color: .angry, size: 20) }
-        oneShot(Moves.rollBack, durs: [0.12, 0.15, 0.2, grumpy ? 0.3 : 0.6]) { [unowned self] in
-            if grumpy { self.runAway() } else { self.sitIdle(Double.random(in: 2...5, using: &rng)) }
         }
     }
 

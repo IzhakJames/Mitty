@@ -1,0 +1,36 @@
+{
+  "comment": "Belly roll: 24 frames, 6 x 4 grid, read left to right, top to bottom. He lies down from standing, rolls onto his back, shows his belly, rolls back and sits up.",
+  "source": "bellyroll.png",
+  "frames": 24,
+  "scale": 0.47,
+  "scale_note": "Two measures of his size disagree for this art: head size (ear tips to eyes, frames 1 and 22-24) suggests 0.50, seated height (190 px vs 85 in sit/idle) 0.45. 0.47 keeps both within 8%, and side by side his standing frame 1 matches walk and frame 24 matches sit frame 4.",
+  "head_check_frames": [
+    1,
+    22,
+    23,
+    24
+  ],
+  "animations": {
+    "bellyroll": {
+      "frames": [
+        1,
+        24
+      ],
+      "horizontal": {
+        "mode": "grid",
+        "columns": 6
+      },
+      "ground": "all",
+      "anchor": {
+        "frame": 1,
+        "match": "walk"
+      },
+      "end_anchor": {
+        "frame": 24,
+        "match": "sit",
+        "match_frame": 3,
+        "ease_from": 15
+      }
+    }
+  }
+}

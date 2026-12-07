@@ -4,6 +4,8 @@ import CoreGraphics
 public struct AlphaMask: Sendable, Equatable {
     public let width: Int
     public let height: Int
+    /// First and last rows (from the top) with a solid pixel; nil if there are none.
+    public let solidRows: ClosedRange<Int>?
     private let bits: [UInt64]
 
     /// The alpha a pixel needs to count as part of Mitty: more than 25 % (64 of 255).
@@ -30,10 +32,15 @@ public struct AlphaMask: Sendable, Equatable {
         self.width = width
         self.height = height
         var bits = [UInt64](repeating: 0, count: (width * height + 63) / 64)
+        var first = Int.max, last = -1
         for (i, a) in alpha.enumerated() where a >= threshold {
             bits[i >> 6] |= 1 << UInt64(i & 63)
+            let row = i / width
+            first = min(first, row)
+            last = max(last, row)
         }
         self.bits = bits
+        solidRows = last >= 0 ? first...last : nil
     }
 
     /// Whether the pixel at column `x`, row `y` (counted from the top) is solid.

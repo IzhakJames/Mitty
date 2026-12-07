@@ -159,6 +159,9 @@ next five animations.
 - `tools/sheets/expansion1.json` reproduces today's expansion frames **pixel-identically**
   (regression check), then `extract_expansion.py` is deleted.
 - **Acceptance:** the expansion 1 frames are pixel-identical, and the spec format is documented in §7.
+- **Status (2026-12-07):** `tools/extract_sheet.py` exists and extracts the belly roll and carry
+  sheets (`tools/sheets/*.json`, any layout, segmentation by transparency). Still to do: port
+  expansion 1 to it pixel-identically and delete `extract_expansion.py`.
 
 ### P2.4 Proportion audit and guard rails (M)
 - `tools/contact_sheet.py`: renders every animation at in-game scale on one ground line, with
@@ -171,6 +174,10 @@ next five animations.
   - **Every frame:** pin the paw padding rule.
 - Fix whatever the audit finds (a `SCALE` tweak or a per-row scale in the spec).
 - **Acceptance:** contact sheet reviewed by you; asset tests pass.
+- **Status (2026-12-07):** `tools/contact_sheet.py` (per animation, with walk/sit for scale) and
+  `frame_metrics.head_size` with a mean-head-size check in `extract_sheet.py` exist. Eye spacing
+  turned out to vary too much with head angle (19 px front, 9 px at ¾), so ear-to-eye height is
+  used instead. Not yet: the all-animations audit and the seated-height test.
 
 ### P2.5 Re-draw Expansion 1 to match the original (art + S)
 - You regenerate roll / groom / yawn / tailflick per the art guide (§7): rounder body, longer
