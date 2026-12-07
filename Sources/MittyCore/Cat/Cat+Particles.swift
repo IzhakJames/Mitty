@@ -1,6 +1,5 @@
-import AppKit
-import MittyCore
-import QuartzCore
+import CoreGraphics
+import Foundation
 
 extension Cat {
     // MARK: particles

@@ -1,6 +1,5 @@
-import AppKit
-import MittyCore
-import QuartzCore
+import CoreGraphics
+import Foundation
 
 extension Cat {
     // MARK: behaviours
@@ -170,7 +169,7 @@ extension Cat {
         }
     }
 
-    func goSleep() {
+    public func goSleep() {
         cancelPlans()
         chaseUntil = 0
         var tx: CGFloat

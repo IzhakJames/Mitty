@@ -1,11 +1,10 @@
-import AppKit
-import MittyCore
-import QuartzCore
+import CoreGraphics
+import Foundation
 
 extension Cat {
     // MARK: chasing the cursor
 
-    func startChase(duration: Double) {
+    public func startChase(duration: Double) {
         cancelPlans()
         chaseUntil = now + duration
         spawn("!", color: .accent, size: 22)

@@ -32,18 +32,24 @@ cursor, naps, grooms, and reacts to clicks, petting and dragging.
   top of the Dock, plus window top edges with occluded parts cut away; `support` / `landing`),
   `ScreenInfo`, `WindowInfo` (window-server coordinates, y down), `Surface`, and the `WorldSource`
   protocol that feeds it (the real system in the app, `FakeWorldSource` in tests).
+- `Sources/MittyCore/Cat/`: `Cat.swift`: state (`CatState`), pose (`standing/sitting/lying`),
+  animation helpers and the main `tick(dt:input:)`. Behaviours live in extensions: `Cat+Behaviours`
+  (moving, perching, jumping, sleeping), `Cat+ExpansionPack1` (groom, yawn, tail flick, belly roll,
+  asking for attention), `Cat+Chase`, `Cat+Decisions`, `Cat+Interaction` (clicks, drag, hit-test),
+  `Cat+Particles`. Only what the app uses is `public`; the rest is internal to the core (tests see
+  it via `@testable import`).
+- `Cat` never reads globals: time comes from a `Clock`, randomness from a `RandomSource` (always
+  pass `using: &rng` to `random`), the cursor from `CatInput`, the desktop from its `World`, and
+  particles name their colour (`ParticleColor`). This keeps him runnable and repeatable in tests.
+- `Sources/MittyCore/Support/`: `Clock` / `ManualClock`, `RandomSource` (`.system()`, `.seeded(_:)`).
 - `Sources/Mitty/`: the app (AppKit), one folder per area:
   - `World/SystemWorldSource.swift`: copies `NSScreen` and `CGWindowListCopyWindowInfo` into the
     core's `ScreenInfo` / `WindowInfo`, unfiltered.
-  - `Cat/Cat.swift`: state (`CatState`), pose (`standing/sitting/lying`), animation helpers and the
-    main `tick`. Behaviours live in extensions: `Cat+Behaviours` (moving, perching, jumping,
-    sleeping), `Cat+ExpansionPack1` (groom, yawn, tail flick, belly roll, asking for attention),
-    `Cat+Chase`, `Cat+Decisions`, `Cat+Interaction` (clicks, drag, hit-test), `Cat+Particles`.
-    Most `Cat` members are module-internal so the extensions can share them; P1.4 gives the core a
-    proper API.
   - `Panel/SpriteImages.swift`: wraps each frame's `CGImage` in an `NSImage` once, for drawing.
   - `Panel/CatPanel.swift` / `Panel/CatView.swift`: borderless, non-activating, transparent panel
     that follows the cat. Clicks pass through except on his opaque pixels (alpha hit-test).
+  - `App/SystemClock.swift`: `CACurrentMediaTime`. `Panel/CatView.swift` also maps `ParticleColor`
+    to `NSColor` (`Palette`).
   - `App/AppDelegate.swift` (60 Hz timer, panel), `App/StatusMenu.swift` (menu-bar paw menu),
     `App/MittyApp.swift` (`@main`). No Dock icon (`LSUIElement`).
 - `Resources/frames/`: extracted PNG frames plus `manifest.json` (frames, width, height, anchor x).

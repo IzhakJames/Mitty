@@ -1,6 +1,5 @@
-import AppKit
-import MittyCore
-import QuartzCore
+import CoreGraphics
+import Foundation
 
 extension Cat {
     // MARK: expansion pack 1: grooming, yawning, tail flicking, belly roll

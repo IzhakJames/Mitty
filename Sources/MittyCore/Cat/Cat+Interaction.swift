@@ -1,11 +1,10 @@
-import AppKit
-import MittyCore
-import QuartzCore
+import CoreGraphics
+import Foundation
 
 extension Cat {
     // MARK: interaction
 
-    func contains(point p: CGPoint) -> Bool {
+    public func contains(point p: CGPoint) -> Bool {
         let a = player.anim
         let fr = player.frame
         var lx = (p.x - x) / sc
@@ -18,7 +17,7 @@ extension Cat {
         return fr.mask[px, py]
     }
 
-    func handleClick() {
+    public func handleClick() {
         let t = now
         clickTimes = clickTimes.filter { t - $0 < 2.5 }
         clickTimes.append(t)
@@ -54,7 +53,7 @@ extension Cat {
         }
     }
 
-    func beginDrag(from start: CGPoint) {
+    public func beginDrag(from start: CGPoint) {
         cancelPlans()
         chaseUntil = followCursor ? .infinity : 0
         isDragging = true
@@ -67,7 +66,7 @@ extension Cat {
         spawn("!", color: .accent, size: 22)
     }
 
-    func drag(to m: CGPoint) {
+    public func drag(to m: CGPoint) {
         x = m.x + grab.x
         y = m.y + grab.y
         let t = now
@@ -75,7 +74,7 @@ extension Cat {
         dragSamples = dragSamples.filter { t - $0.0 < 0.12 }
     }
 
-    func endDrag() {
+    public func endDrag() {
         isDragging = false
         var v = CGPoint.zero
         if let first = dragSamples.first, let last = dragSamples.last, last.0 - first.0 > 0.01 {
@@ -88,7 +87,7 @@ extension Cat {
         launch(vx: max(-cap, min(cap, v.x)), vy: max(-cap, min(cap, v.y)), then: nil)
     }
 
-    func summon() {
+    public func summon() {
         cancelPlans()
         chaseUntil = followCursor ? .infinity : 0
         env.refresh(around: mouse, catHeight: 95 * sc)

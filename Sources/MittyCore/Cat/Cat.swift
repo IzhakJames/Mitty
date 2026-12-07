@@ -1,33 +1,36 @@
-import AppKit
-import MittyCore
-import QuartzCore
+import CoreGraphics
+import Foundation
 
 // MARK: - Mitty
 
-enum Pose { case standing, sitting, lying }
-enum CatState { case idle, oneShot, hold, move, sleep, play, air, dragged, chase, chaseWatch }
+public enum Pose: Sendable { case standing, sitting, lying }
+public enum CatState: Sendable { case idle, oneShot, hold, move, sleep, play, air, dragged, chase, chaseWatch }
 
+/// Mitty: his state machine, physics and behaviour. Drive him with `tick(dt:input:)` and
+/// the interaction methods; draw him from `player`, `fade`, `particles` and his position.
 @MainActor
-final class Cat {
-    static let footPad: CGFloat = 4       // transparent rows under the paws in every frame
-    static let fadeTime = 0.12
+public final class Cat {
+    public static let footPad: CGFloat = 4       // transparent rows under the paws in every frame
+    public static let fadeTime = 0.12
 
-    let lib: SpriteLibrary
+    public let lib: SpriteLibrary
     let env: World
     let clock: Clock
     var rng: RandomSource
-    var sc: CGFloat
+    /// His size: 1 = the sprites' pixel size in points.
+    public var sc: CGFloat
 
-    var x: CGFloat = 0
-    var y: CGFloat = 0
+    public internal(set) var x: CGFloat = 0
+    public internal(set) var y: CGFloat = 0
     var vx: CGFloat = 0
     var vy: CGFloat = 0
     var facingRight = true
-    var pose: Pose = .standing
-    var state: CatState = .air
-    var player: Player
-    var fade: (frame: Frame, anim: Anim, flip: Bool, t: Double)?
-    var particles: [Particle] = []
+    public internal(set) var pose: Pose = .standing
+    public internal(set) var state: CatState = .air
+    public internal(set) var player: Player
+    /// The previous frame fading out over `fadeTime`, during a crossfade.
+    public internal(set) var fade: (frame: Frame, anim: Anim, flip: Bool, t: Double)?
+    public internal(set) var particles: [Particle] = []
 
     // plans
     var next: (() -> Void)?
@@ -57,19 +60,19 @@ final class Cat {
     // mouse
     private(set) var mouse = CGPoint.zero
     var mouseSpeed: CGFloat = 0
-    var isDragging = false
+    public internal(set) var isDragging = false
     var grab = CGPoint.zero
     var dragSamples: [(Double, CGPoint)] = []
 
-    var clickThrough = false
-    var followCursor = false {
+    public var clickThrough = false
+    public var followCursor = false {
         didSet {
             if followCursor { startChase(duration: .infinity) } else { chaseUntil = 0 }
         }
     }
 
     var now: Double { clock.now }
-    var chasing: Bool { now < chaseUntil }
+    public var chasing: Bool { now < chaseUntil }
     var gravity: CGFloat { 2400 }
     var walkSpeed: CGFloat { 90 * sc }
     var runSpeed: CGFloat { 250 * sc }
@@ -78,7 +81,7 @@ final class Cat {
     var margin: CGFloat { 45 * sc }
 
     /// `mouse` is where the cursor is now; he starts by dropping in above it.
-    init(lib: SpriteLibrary, scale: CGFloat, world: World, clock: Clock, rng: RandomSource, mouse m: CGPoint) {
+    public init(lib: SpriteLibrary, scale: CGFloat, world: World, clock: Clock, rng: RandomSource, mouse m: CGPoint) {
         self.lib = lib
         self.sc = scale
         self.env = world
@@ -96,7 +99,8 @@ final class Cat {
 
     // MARK: animation helpers
 
-    func flip(for anim: Anim) -> Bool { facingRight != anim.facesRight }
+    /// Whether `anim` must be mirrored to face his way.
+    public func flip(for anim: Anim) -> Bool { facingRight != anim.facesRight }
 
     func startFade() {
         fade = (player.frame, player.anim, flip(for: player.anim), Cat.fadeTime)
@@ -206,7 +210,7 @@ final class Cat {
 
     // MARK: main update
 
-    func refreshEnvironment() {
+    public func refreshEnvironment() {
         env.refresh(around: CGPoint(x: x, y: y + 5), catHeight: 95 * sc)
         if supportID != 0, state != .air, state != .dragged,
            let s = env.surfaces.first(where: { $0.id == supportID && x >= $0.minX - 3 && x <= $0.maxX + 3 }) {
@@ -315,7 +319,7 @@ final class Cat {
     }
 
     /// Advances him by `dt` seconds; `input` is what the user is doing right now.
-    func tick(dt: Double, input: CatInput) {
+    public func tick(dt: Double, input: CatInput) {
         let t = now
         updateMouse(dt, to: input.mouse)
         envTimer += dt
