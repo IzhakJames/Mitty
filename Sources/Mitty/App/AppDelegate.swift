@@ -22,6 +22,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     var loginItem: NSMenuItem?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // One Mitty at a time: a login launch while he's already running (or a second copy
+        // opened from elsewhere) leaves quietly.
+        let me = NSRunningApplication.current
+        if let id = Bundle.main.bundleIdentifier,
+           let other = NSRunningApplication.runningApplications(withBundleIdentifier: id)
+               .first(where: { $0.processIdentifier != me.processIdentifier && !$0.isTerminated }) {
+            Log.app.notice("already running (pid \(other.processIdentifier)); quitting this copy")
+            NSApp.terminate(nil)
+            return
+        }
         let lib: SpriteLibrary
         do {
             guard let url = SpriteLibrary.bundledFramesURL() else {

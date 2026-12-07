@@ -1,5 +1,12 @@
 # Changelog
 
+## Open at Login, done properly (P1.8, 2026-12-07)
+- "Open at Login" only registers the installed copy (in Applications). From the build folder it
+  explains how to install him instead, since that copy changes with every build.
+- If macOS needs your OK, the item says "Approve in Settings…" and opens Login Items.
+- Errors show a message instead of a beep.
+- Only one Mitty runs at a time: a second copy quits straight away.
+
 ## Stable code signature (P1.7, 2026-12-07)
 - Builds are signed with a local certificate, "Mitty Local Signing", so macOS sees every build
   as the same app; before, each build looked like a new app to Login Items and permissions.
@@ -17,7 +24,7 @@
   position that isn't a number, and he drops in by the cursor. If he's somehow stuck doing one
   thing for 2 minutes (not asleep, carried, or playing with you), he settles down again.
 - Unplugging the display he's on brings him over to the one that's left.
-- Logging: `log stream --predicate 'subsystem == "com.izhak.mitty"' --level debug`.
+- Logging: `/usr/bin/log stream --predicate 'subsystem == "com.izhak.mitty"' --level debug`.
 - New tests: the loader's error cases, the watchdog, unplugging a display, and a fuzz run of
   24 simulated hours of random clicks, drags, throws, petting, windows, display changes and
   ragged time steps. 79 tests, about 11 s.

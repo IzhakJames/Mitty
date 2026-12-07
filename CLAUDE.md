@@ -76,7 +76,11 @@ cursor, naps, grooms, and reacts to clicks, petting and dragging.
   - `App/SystemClock.swift`: `CACurrentMediaTime`. `Panel/CatView.swift` also maps `ParticleColor`
     to `NSColor` (`Palette`).
   - `App/AppDelegate.swift` (60 Hz timer, panel), `App/StatusMenu.swift` (menu-bar paw menu),
-    `App/MittyApp.swift` (`@main`). No Dock icon (`LSUIElement`).
+    `App/MittyApp.swift` (`@main`). No Dock icon (`LSUIElement`). A second running copy quits
+  at launch. "Open at Login" follows `LoginItem` (core): only the copy in /Applications or
+  ~/Applications registers.
+- Logs: `/usr/bin/log stream --predicate 'subsystem == "com.izhak.mitty"' --level debug` (plain
+  `log` is a zsh builtin).
 - `Resources/frames/`: extracted PNG frames plus `manifest.json` (frames, width, height, anchor x).
 - `tools/extract.py`: cuts the original sheet (`tools/sheet.png`) into frames, with per-row
   scale fixes in `SCALE`.

@@ -147,6 +147,11 @@ The test suite is described in §6. In this task: Player, manifest, surface buil
 - Only register from `/Applications`. Warn if run from `build/` (dev builds move around).
 - **Depends on:** P1.7.
 - **Acceptance:** after a reboot, Mitty starts once (no duplicates) and remembers his size and settings.
+- **Status (2026-12-07): code done; the reboot check is yours.** `LoginItem` (core, tested)
+  decides the menu item: on/off; "Approve in Settings…" when macOS wants approval (opens Login
+  Items); from a copy outside /Applications or ~/Applications it explains `--install` instead of
+  registering. Switching off works from any copy. A second Mitty (login launch while one runs,
+  or another copy) logs it and quits. Size, follow-cursor and click-through were already saved.
 
 **Phase 1 total:** about 5–7 working days. Every later phase depends on P1.2–P1.5.
 

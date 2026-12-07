@@ -1,4 +1,5 @@
 import AppKit
+import MittyCore
 import ServiceManagement
 
 extension AppDelegate {
@@ -40,11 +41,9 @@ extension AppDelegate {
         menu.addItem(sizeParent)
         hideItem = item("Hide Mitty", #selector(toggleHidden))
         menu.addItem(hideItem)
-        if #available(macOS 13.0, *) {
-            let li = item("Open at Login", #selector(toggleLogin))
-            menu.addItem(li)
-            loginItem = li
-        }
+        let li = item("Open at Login", #selector(loginItemClicked))
+        menu.addItem(li)
+        loginItem = li
         menu.addItem(.separator())
         menu.addItem(item("Quit Mitty", #selector(quit), key: "q"))
         menu.delegate = self
@@ -65,8 +64,10 @@ extension AppDelegate {
             let v = (it.representedObject as? NSNumber)?.doubleValue ?? 0
             it.state = abs(v - Double(cat.sc)) < 0.01 ? .on : .off
         }
-        if #available(macOS 13.0, *), let li = loginItem {
-            li.state = SMAppService.mainApp.status == .enabled ? .on : .off
+        if let li = loginItem {
+            let m = loginMenu()
+            li.title = m.title
+            li.state = m.checked ? .on : .off
         }
     }
 
@@ -98,14 +99,45 @@ extension AppDelegate {
         if panel.isVisible { panel.orderOut(nil) } else { panel.orderFrontRegardless() }
     }
 
-    @objc private func toggleLogin() {
-        if #available(macOS 13.0, *) {
-            let svc = SMAppService.mainApp
-            do {
-                if svc.status == .enabled { try svc.unregister() } else { try svc.register() }
-            } catch {
-                NSSound.beep()
+    private func loginMenu() -> LoginItem.Menu {
+        let status: LoginItem.Status = switch SMAppService.mainApp.status {
+        case .enabled: .enabled
+        case .requiresApproval: .requiresApproval
+        case .notFound: .notFound
+        default: .notRegistered
+        }
+        return LoginItem.menu(status: status, installed: LoginItem.isInstalled(Bundle.main.bundleURL))
+    }
+
+    @objc private func loginItemClicked() {
+        let svc = SMAppService.mainApp
+        do {
+            switch loginMenu().action {
+            case .register:
+                try svc.register()
+                Log.app.notice("registered as a login item from \(Bundle.main.bundlePath, privacy: .public)")
+                // macOS may still want the user's OK (it then shows its own notification)
+                if svc.status == .requiresApproval { SMAppService.openSystemSettingsLoginItems() }
+            case .unregister:
+                try svc.unregister()
+                Log.app.notice("no longer a login item")
+            case .openSystemSettings:
+                SMAppService.openSystemSettingsLoginItems()
+            case .explainInstall:
+                let alert = NSAlert()
+                alert.messageText = "Install Mitty first"
+                alert.informativeText = """
+                    This copy of Mitty is running from \(Bundle.main.bundleURL.deletingLastPathComponent().path), \
+                    which changes with every build. To open him at login, install him in Applications \
+                    (./build.sh --install), open that copy, and choose Open at Login there.
+                    """
+                alert.runModal()
             }
+        } catch {
+            Log.app.error("login item: \(String(describing: error), privacy: .public)")
+            let alert = NSAlert(error: error)
+            alert.messageText = "Mitty couldn't change his login item"
+            alert.runModal()
         }
     }
 
