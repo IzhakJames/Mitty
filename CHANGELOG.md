@@ -1,5 +1,14 @@
 # Changelog
 
+## Tests and physics (P1.5, 2026-12-07)
+- Jumps now land where he aims (within 2 pt; they used to miss by up to 25 pt, more at lower
+  frame rates): each step of flight follows the exact arc, and he lands where the arc meets the
+  window top or the Dock instead of wherever the step ended.
+- New physics tests (jumps at 60 and 30 Hz, falls from any height, throw cap, walls and menu bar,
+  riding a moving window, dropping when it closes, a 30 s time step) and sprite loading tests
+  (defaults, the grab point, missing frame files). 71 tests, 2.6 s, no window server needed.
+- `./build.sh --test` retries the Swift Testing plugin hiccup up to twice instead of once.
+
 ## Belly roll and carrying (2026-12-07)
 
 ### New

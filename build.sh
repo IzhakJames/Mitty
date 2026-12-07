@@ -46,17 +46,19 @@ if [[ $TEST == 1 ]]; then
   echo "🧪 Running tests..."
   mkdir -p "$CACHE"
   LOG="$CACHE/test.log"
-  if ! swift test "${SWIFT_FLAGS[@]}" 2>&1 | tee "$LOG"; then
-    # The Command Line Tools' build planner sometimes omits the Swift Testing macro plugin on
-    # the first test build after the build plan changed (e.g. after a plain `swift build`);
-    # the same build then succeeds. Retry only for that error, never for real failures.
-    if grep -q "plugin for module 'TestingMacros' not found" "$LOG"; then
-      echo "↻ Retrying the tests once (known toolchain hiccup: Swift Testing macro plugin not loaded)."
-      swift test "${SWIFT_FLAGS[@]}"
+  # The Command Line Tools' build planner sometimes omits the Swift Testing macro plugin on
+  # the first test builds after the build plan changed (e.g. after a plain `swift build`),
+  # occasionally twice in a row; the same build then succeeds. Retry only for that error
+  # (up to twice), never for real failures.
+  tries=0
+  until swift test "${SWIFT_FLAGS[@]}" 2>&1 | tee "$LOG"; do
+    tries=$((tries + 1))
+    if [[ $tries -le 2 ]] && grep -q "plugin for module 'TestingMacros' not found" "$LOG"; then
+      echo "↻ Retrying the tests ($tries of 2; known toolchain hiccup: Swift Testing macro plugin not loaded)."
     else
       exit 1
     fi
-  fi
+  done
 fi
 
 rm -rf "$STAGE" build

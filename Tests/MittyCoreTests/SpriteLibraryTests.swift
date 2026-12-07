@@ -50,6 +50,58 @@ struct SpriteLibraryTests {
         #expect(throws: SpriteLibrary.LoadError.noIdleAnimation) { try SpriteLibrary(framesURL: dir) }
     }
 
+    /// A frames folder holding a copy of idle_1.png as `a.png` and `b.png`, and `manifest`.
+    private func folder(_ manifest: String) throws -> URL {
+        let dir = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("mitty-test-\(UUID())")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let png = try Data(contentsOf: TestSupport.framesURL.appendingPathComponent("idle_1.png"))
+        for name in ["a.png", "b.png"] { try png.write(to: dir.appendingPathComponent(name)) }
+        try Data(manifest.utf8).write(to: dir.appendingPathComponent(MittyResources.manifestFile))
+        return dir
+    }
+
+    @Test("optional fields: anchor defaults to the middle, stride to 0, grab to none")
+    func defaults() throws {
+        let dir = try folder(#"{"idle": {"frames": ["a.png"], "width": 99, "height": 95}}"#)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let idle = try SpriteLibrary(framesURL: dir)["idle"]
+        #expect(idle.anchorX == 49.5)
+        #expect(idle.stride == 0)
+        #expect(idle.grab == nil)
+        #expect(idle.facesRight)
+    }
+
+    @Test("a grab point is read as [x, y]; anything else is ignored")
+    func grabPoint() throws {
+        let dir = try folder("""
+            {"idle": {"frames": ["a.png"], "width": 99, "height": 95, "grab": [31.1, 81.4]},
+             "carry": {"frames": ["a.png"], "width": 99, "height": 95, "grab": [1]},
+             "walk": {"frames": ["a.png"], "width": 99, "height": 95, "grab": "chest"}}
+            """)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let lib = try SpriteLibrary(framesURL: dir)
+        #expect(lib["idle"].grab == CGPoint(x: 31.1, y: 81.4))
+        #expect(lib["carry"].grab == nil)
+        #expect(lib["walk"].grab == nil)
+    }
+
+    // Today a missing frame file is skipped without a word; P1.6 turns this into a clear error.
+    @Test("missing frame files are skipped, and an animation with none left is dropped")
+    func missingFrames() throws {
+        let dir = try folder("""
+            {"idle": {"frames": ["a.png", "gone.png", "b.png"], "width": 99, "height": 95},
+             "walk": {"frames": ["gone.png"], "width": 99, "height": 95},
+             "run": {"width": 99, "height": 95, "frames": ["a.png"], "anchor": "x"},
+             "sit": {"frames": ["a.png"]}}
+            """)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let lib = try SpriteLibrary(framesURL: dir)
+        #expect(lib["idle"].frames.map(\.index) == [0, 1])
+        #expect(lib.anims["walk"] == nil)
+        #expect(lib.anims["run"]?.anchorX == 49.5)         // an anchor that isn't a number: the middle
+        #expect(lib.anims["sit"] == nil)                   // no size
+    }
+
     // The app used to hit-test with NSBitmapImageRep.colorAt(...).alphaComponent > 0.25 and draw
     // NSImages built from NSBitmapImageRep. These check the core's replacements match exactly.
 

@@ -292,20 +292,28 @@ public final class Cat {
         player.update(dt)
     }
 
+    /// One step of flight. Positions follow the exact parabola for constant gravity, so where he
+    /// lands doesn't depend on the tick rate; when he crosses a surface he's put where the arc
+    /// meets it, not wherever the end of the step would have taken him.
     private func updateAir(_ dt: Double) {
         let d = CGFloat(dt)
+        let g = gravity
+        let prevX = x
         let prevY = y
-        vy -= gravity * d
+        let vy0 = vy
         x += vx * d
-        y += vy * d
+        y += vy0 * d - 0.5 * g * d * d
+        vy -= g * d
         let lo = env.minX + margin
         let hi = env.maxX - margin
-        if x < lo { x = lo; vx = abs(vx) * 0.3 }
-        if x > hi { x = hi; vx = -abs(vx) * 0.3 }
+        var hitWall = false
+        if x < lo { x = lo; vx = abs(vx) * 0.3; hitWall = true }
+        if x > hi { x = hi; vx = -abs(vx) * 0.3; hitWall = true }
         if droppedFromCarry && abs(vx) > 30 * sc && (vx > 0) != facingRight {
             facingRight = vx > 0          // bounced off the side of the screen: face the new way
         }
-        if y > env.ceiling - 95 * sc { y = env.ceiling - 95 * sc; vy = min(vy, 0) }
+        var hitCeiling = false
+        if y > env.ceiling - 95 * sc { y = env.ceiling - 95 * sc; vy = min(vy, 0); hitCeiling = true }
         if droppedFromCarry {
             if vy < -250 && player.seq != Moves.carryFall.frames { play(Moves.carryFall, loop: true) }
         } else if vy <= 0 && player.seq.first != Moves.jumpFalling.frames.first {
@@ -313,14 +321,34 @@ public final class Cat {
         }
         // he lands when his lowest pixel touches down (hanging frames don't reach the ground line)
         let gap = droppedFromCarry ? hangGap * sc : 0
-        if vy <= 0, let s = env.landing(x: x, fromY: prevY + gap, toY: y + gap) {
-            y = s.y
-            supportID = s.id
-            landingVX = vx
-            vx = 0
-            vy = 0
-            land()
+        guard vy <= 0, var s = env.landing(x: x, fromY: prevY + gap, toY: y + gap) else { return }
+        if !hitWall && !hitCeiling {
+            // where the arc meets the surface: x there, then make sure that's the surface he meets
+            for _ in 0..<2 {
+                let t = Cat.timeToFall(from: prevY, to: s.y - gap, vy: vy0, gravity: g, within: d)
+                let xt = prevX + vx * t
+                guard let s2 = env.landing(x: xt, fromY: prevY + gap, toY: y + gap) else { break }
+                x = xt
+                if s2 == s { break }
+                s = s2
+            }
         }
+        y = s.y
+        supportID = s.id
+        landingVX = vx
+        vx = 0
+        vy = 0
+        land()
+    }
+
+    /// When, within a step of `d` seconds that starts at height `y0` going up at `vy`, the
+    /// parabola comes down to height `y1` (the later crossing; `d` if it doesn't).
+    static func timeToFall(from y0: CGFloat, to y1: CGFloat, vy: CGFloat, gravity g: CGFloat, within d: CGFloat) -> CGFloat {
+        // y0 + vy t - g t² / 2 = y1
+        let disc = vy * vy + 2 * g * (y0 - y1)
+        guard disc >= 0, g > 0 else { return d }
+        let t = (vy + disc.squareRoot()) / g
+        return t.isFinite ? min(max(t, 0), d) : d
     }
 
     private func updatePetting(_ dt: Double) {

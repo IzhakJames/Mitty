@@ -98,6 +98,12 @@ Tests/MittyCoreTests/
 ### P1.5 First tests (M)
 The test suite is described in §6. In this task: Player, manifest, surface builder, physics.
 - **Acceptance:** `swift test` passes in under 10 s, with no window server needed (also passes over SSH).
+- **Status (2026-12-07): done.** 71 tests in 12 suites; `swift test` takes 2.6 s (tests 1 s). Verified
+  without a window server by running the test bundle in a sandbox that denies the window server's
+  Mach services (SSH isn't enabled on this Mac); a GUI control program sees 0 screens there.
+  PhysicsTests found that jumps missed their targets by up to 25 pt (the integration step and
+  landing detection depended on the tick rate); flight now follows the exact parabola and lands
+  where the arc meets the surface. Left for P1.6: NaN `dt`, and a missing frame file as an error.
 
 ### P1.6 Crash safety and self-repair (M)
 - Remove the force-unwraps (`anims["idle"]!`, `Environment` assumptions). A missing or broken

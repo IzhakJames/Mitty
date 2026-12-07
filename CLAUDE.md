@@ -9,9 +9,12 @@ cursor, naps, grooms, and reacts to clicks, petting and dragging.
   `build/Mitty.app` and launches it.
 - `./build.sh --install` also copies it to /Applications; `--no-launch` only builds; `--test` runs
   the tests first. Options combine.
-- Tests: `./build.sh --test --no-launch`. It retries once if the toolchain fails to load the Swift
-  Testing macro plugin ("plugin for module 'TestingMacros' not found"), which happens on the first
-  test build after a plain `swift build` used the same cache. Plain `swift test` works too, but creates `.build/` in
+- Tests: `./build.sh --test --no-launch`. It retries up to twice if the toolchain fails to load the
+  Swift Testing macro plugin ("plugin for module 'TestingMacros' not found"; sometimes it shows up
+  as bogus "no calls to throwing functions occur within 'try'" errors), which happens on the first
+  test builds after a plain `swift build` used the same cache. Headless cat tests use `Rig`
+  (`Tests/MittyCoreTests/Rig.swift`): a made-up laptop desktop (`desktop.windowList` to move or
+  close windows), a manual clock, a cursor, and helpers to park, carry and run him. Plain `swift test` works too, but creates `.build/` in
   the project, which iCloud then syncs; the script keeps SwiftPM's cache in Caches instead.
 - Minimum macOS 14 (Swift Testing needs it with the Command Line Tools; there is no Xcode).
 - Compiler warnings fail the build (`-warnings-as-errors`), and so does a failed code signature.
@@ -44,6 +47,8 @@ cursor, naps, grooms, and reacts to clicks, petting and dragging.
 - `Cat/Choreography.swift`: every frame sequence he plays, by name (`Moves.sitFrontToSide`,
   `Moves.jumpLanding`…). Add new sequences there (and to `Moves.all`), not inline: a test checks
   each against the real frame counts, since `Player` silently drops missing frames.
+- Flight (`updateAir`) follows the exact parabola each step and lands where the arc meets the
+  surface, so jumps land on target at any tick rate (`PhysicsTests` checks 60 and 30 Hz).
 - `Cat` never reads globals: time comes from a `Clock`, randomness from a `RandomSource` (always
   pass `using: &rng` to `random`), the cursor from `CatInput`, the desktop from its `World`, and
   particles name their colour (`ParticleColor`). This keeps him runnable and repeatable in tests.
