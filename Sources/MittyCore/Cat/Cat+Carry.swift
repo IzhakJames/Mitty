@@ -20,6 +20,11 @@ extension Cat {
     /// `turnInterval` seconds so wiggling the mouse doesn't make him flicker.
     static let turnSpeed: CGFloat = 160
     static let turnInterval = 0.35
+    /// Thrown at least this fast sideways (pt/s when he touches down), he doesn't sit down
+    /// but scampers on the way he was flying, `runOnFactor` s worth of that speed (clamped).
+    static let runOnSpeed: CGFloat = 480
+    static let runOnFactor: CGFloat = 0.3
+    static let runOnDistance: ClosedRange<CGFloat> = 100...330
 
     /// Where the cursor holds him, relative to his position (points), as drawn now.
     public var tiltPivot: CGPoint { grabPoint(of: lib[Moves.carryLift.anim]) }
@@ -186,6 +191,21 @@ extension Cat {
 
     func landFromCarry() {
         droppedFromCarry = false
+        let v = landingVX
+        if abs(v) >= Cat.runOnSpeed && !chasing {
+            let dir: CGFloat = v > 0 ? 1 : -1
+            let dist = min(max(abs(v) * Cat.runOnFactor, Cat.runOnDistance.lowerBound), Cat.runOnDistance.upperBound)
+            let tx = clampX(x + dir * dist)
+            if abs(tx - x) > 40 * sc {                     // not right up against the screen edge
+                facingRight = dir > 0
+                // touches down, scrambles up and runs on (goTo stands him up from sitting)
+                oneShot(Moves.carryTouchDown, dur: 0.1) { [unowned self] in
+                    self.pose = .sitting
+                    self.goTo(tx, run: true)
+                }
+                return
+            }
+        }
         oneShot(Moves.carryLand, durs: [0.08, 0.3, 0.45, 0.35]) { [unowned self] in
             self.pose = .sitting                 // side-on, like sit frame 4
             if self.chasing {

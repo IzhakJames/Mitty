@@ -246,6 +246,32 @@ struct CarryTests {
         #expect(turned, "he hit the edge facing it and didn't turn around")
     }
 
+    @Test("after a hard throw he scampers on the way he was flying; a gentle one, he sits", arguments: [true, false])
+    func runOn(hard: Bool) {
+        let rig = Rig().settled()
+        let cat = rig.cat
+        cat.x = 400
+        let start = CGPoint(x: 400, y: cat.y + 30)
+        rig.carry(path: line(start, CGPoint(x: 400, y: 400), ticks: 30), hold: 1.5)
+        // hard: 300 pt in 1/3 s (900 pt/s); gentle: 60 pt in 1/3 s (180 pt/s)
+        rig.move(along: line(rig.mouse, CGPoint(x: 400 + (hard ? 300 : 60), y: 400), ticks: 20))
+        cat.endDrag()
+        rig.run(until: { cat.state != .air }, limit: 3)
+        let landedX = cat.x
+        #expect((abs(cat.landingVX) >= Cat.runOnSpeed) == hard)
+        var ran = false
+        rig.run(until: { cat.state == .idle }, limit: 6) {
+            ran = ran || (cat.state == .move && cat.player.name == "run")
+        }
+        #expect(ran == hard)
+        if hard {
+            #expect(cat.x >= landedX + Cat.runOnDistance.lowerBound - 1)
+            #expect(cat.facingRight)
+        } else {
+            #expect(abs(cat.x - landedX) < 1)
+        }
+    }
+
     @Test("he can't be pushed down into the Dock")
     func notThroughTheFloor() {
         let rig = Rig().settled()

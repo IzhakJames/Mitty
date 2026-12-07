@@ -86,6 +86,8 @@ public enum Moves {
     public static let carryFall = Move("carry", [15])
     /// Frames 17-20: touches down, settles, sits side-on (ends like sit frame 4).
     public static let carryLand = Move("carry", [16, 17, 18, 19])
+    /// Frame 17: touching down after a hard throw, before scampering on.
+    public static let carryTouchDown = Move("carry", [16])
 
     /// All of the above, for tests.
     public static let all: [String: Move] = [
@@ -101,5 +103,6 @@ public enum Moves {
         "bellyRollBlink": bellyRollBlink, "bellyRollHappy": bellyRollHappy, "bellyRollUp": bellyRollUp,
         "carryPickup": carryPickup, "carryLift": carryLift, "carryRest": carryRest, "carryPeek": carryPeek,
         "carrySwing": carrySwing, "carryDrop": carryDrop, "carryFall": carryFall, "carryLand": carryLand,
+        "carryTouchDown": carryTouchDown,
     ]
 }

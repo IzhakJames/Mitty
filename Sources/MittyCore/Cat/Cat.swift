@@ -79,6 +79,8 @@ public final class Cat {
     var lastCarryMove: Double = 0
     /// Falling after being let go (plays the carry frames, lands with `Moves.carryLand`).
     var droppedFromCarry = false
+    /// His sideways speed when he last touched down (pt/s).
+    var landingVX: CGFloat = 0
     /// How far he's swinging while held, in radians (counterclockwise on screen), around
     /// `tiltPivot`. Eases back to 0 once he's let go.
     public internal(set) var tilt: CGFloat = 0
@@ -314,6 +316,7 @@ public final class Cat {
         if vy <= 0, let s = env.landing(x: x, fromY: prevY + gap, toY: y + gap) {
             y = s.y
             supportID = s.id
+            landingVX = vx
             vx = 0
             vy = 0
             land()

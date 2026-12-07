@@ -26,7 +26,8 @@
   - He turns to face the way you move him, around the spot you're holding.
   - Let go and he falls with your throw's momentum, facing the way he flies (and turning if he
     bounces off the screen edge). His legs reach down as he falls, and he only plays the landing
-    when he touches a surface, then sits.
+    when he touches a surface, then sits. After a hard throw (480+ pt/s sideways at touchdown)
+    he scrambles up and scampers on the way he was flying instead, 100-330 pt depending on speed.
   - He can't be pushed down into the Dock while held. Chasing is paused while he's held.
 
 ### Changed
@@ -60,13 +61,14 @@
 - `tools/preview_walk.py` reads walk/run speeds from their new home in `Cat.swift`.
 
 ### Tests
-- 16 new tests (60 in all):
+- 17 new tests (61 in all):
   - Carrying:
     - the grab data;
     - he follows the cursor without jumping more than 6 pt in a tick;
     - he swings and settles;
     - he lands only on contact;
     - a throw keeps its momentum;
+    - a hard throw runs on and a gentle one sits;
     - not through the Dock;
     - he faces the way he's carried and thrown;
     - picked up mid-roll.

@@ -37,7 +37,8 @@ cursor, naps, grooms, and reacts to clicks, petting and dragging.
   (moving, perching, jumping, sleeping), `Cat+ExpansionPack1` (groom, yawn, tail flick, asking for
   attention), `Cat+BellyRoll` (rolls over where there's room, belly up 5-15 s, happy face when
   petted, belly trap), `Cat+Carry` (press and drag: pickup, hanging from the cursor with a pendulum
-  `tilt`, turning to face the way he's moved, thrown with momentum, landing on contact),
+  `tilt`, turning to face the way he's moved, thrown with momentum, landing on contact, and
+  scampering on after a hard throw),
   `Cat+Chase`, `Cat+Decisions`, `Cat+Interaction` (clicks, hit-test), `Cat+Particles`. Only what the app uses is `public`; the rest is internal to the core (tests see
   it via `@testable import`).
 - `Cat/Choreography.swift`: every frame sequence he plays, by name (`Moves.sitFrontToSide`,
