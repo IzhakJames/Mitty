@@ -61,7 +61,7 @@ extension Cat {
         grab = CGPoint(x: x - start.x, y: y - start.y)
         state = .dragged
         pose = .standing
-        play("jump", seq: [2], loop: true)
+        play(Moves.jumpRising, loop: true)
         dragSamples = [(now, start)]
         spawn("!", color: .accent, size: 22)
     }

@@ -38,6 +38,9 @@ cursor, naps, grooms, and reacts to clicks, petting and dragging.
   asking for attention), `Cat+Chase`, `Cat+Decisions`, `Cat+Interaction` (clicks, drag, hit-test),
   `Cat+Particles`. Only what the app uses is `public`; the rest is internal to the core (tests see
   it via `@testable import`).
+- `Cat/Choreography.swift`: every frame sequence he plays, by name (`Moves.sitFrontToSide`,
+  `Moves.jumpLanding`…). Add new sequences there (and to `Moves.all`), not inline: a test checks
+  each against the real frame counts, since `Player` silently drops missing frames.
 - `Cat` never reads globals: time comes from a `Clock`, randomness from a `RandomSource` (always
   pass `using: &rng` to `random`), the cursor from `CatInput`, the desktop from its `World`, and
   particles name their colour (`ParticleColor`). This keeps him runnable and repeatable in tests.
@@ -86,6 +89,7 @@ cursor, naps, grooms, and reacts to clicks, petting and dragging.
 - Don't crossfade between poses that have in-between frames. Front↔side turns go through
   `sit` frame index 3 (the ¾ view): see `ensureSitting(side:)` / `ensureStanding`.
   Crossfades (`startFade`) are only for lying↔sitting and the belly roll.
+- Front↔side turns: `Moves.sitSideFrame` (sit index 3) is the ¾ view they go through.
 
 ## Roadmap (user's plan)
 1. Foundation: runs natively. ✅ Running on the user's Mac.

@@ -28,7 +28,7 @@ extension Cat {
         ensureSitting { [unowned self] in
             self.state = .idle
             self.stateUntil = self.now + 4
-            self.play("idle", seq: [6, 0], durs: [1.4, 1.0], loop: false)
+            self.play(Moves.idleLookAround, durs: [1.4, 1.0], loop: false)
         }
     }
 
@@ -119,7 +119,7 @@ extension Cat {
     func jump(toX tx: CGFloat, y ty: CGFloat, apex: CGFloat, then: (() -> Void)? = nil) {
         ensureStanding { [unowned self] in
             if abs(tx - self.x) > 2 { self.facingRight = tx > self.x }
-            self.oneShot("jump", seq: [0, 1], durs: [0.08, 0.12]) { [unowned self] in
+            self.oneShot(Moves.jumpTakeoff, durs: [0.08, 0.12]) { [unowned self] in
                 let g = self.gravity
                 let dy = ty - self.y
                 let h = max(dy, 0) + apex
@@ -138,7 +138,7 @@ extension Cat {
         airThen = then
         state = .air
         pose = .standing
-        play("jump", seq: [vy > 0 ? 2 : 3], loop: true)
+        play(vy > 0 ? Moves.jumpRising : Moves.jumpFalling, loop: true)
     }
 
     func fall(withVX v: CGFloat) {
@@ -149,11 +149,11 @@ extension Cat {
         vy = 0
         state = .air
         pose = .standing
-        play("jump", seq: [3], loop: true)
+        play(Moves.jumpFalling, loop: true)
     }
 
     func land() {
-        oneShot("jump", seq: [4, 5], dur: 0.08) { [unowned self] in
+        oneShot(Moves.jumpLanding, dur: 0.08) { [unowned self] in
             self.pose = .standing
             let then = self.airThen
             self.airThen = nil
@@ -210,7 +210,7 @@ extension Cat {
             jump(toX: x, y: y, apex: 34 * sc) { [unowned self] in self.stretch() }
         } else {
             ensureSitting { [unowned self] in
-                self.oneShot("idle", seq: [5, 4, 0], durs: [0.6, 0.3, 0.7]) { [unowned self] in
+                self.oneShot(Moves.idleWakeUp, durs: [0.6, 0.3, 0.7]) { [unowned self] in
                     self.yawn { [unowned self] in self.stretch() }
                 }
             }

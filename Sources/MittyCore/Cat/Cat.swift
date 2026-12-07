@@ -87,7 +87,7 @@ public final class Cat {
         self.env = world
         self.clock = clock
         self.rng = rng
-        self.player = Player(anim: lib["jump"], seq: [3], durations: [1], loop: true)
+        self.player = Player(anim: lib[Moves.jumpFalling.anim], seq: Moves.jumpFalling.frames, durations: [1], loop: true)
         energy = Double.random(in: 0.6...1.0, using: &self.rng)
         lastInteraction = clock.now
         mouse = m
@@ -113,7 +113,7 @@ public final class Cat {
         player = Player(anim: a, seq: sq, durations: ds, loop: loop)
         switch name {
         case "groom", "yawn", "tailflick", "play", "roll": sideSitting = true
-        case "sit": sideSitting = (sq.last == 3)        // sit_4 is the 3/4 side view
+        case "sit": sideSitting = (sq.last == Moves.sitSideFrame)
         default: sideSitting = false
         }
     }
@@ -134,6 +134,18 @@ public final class Cat {
         next = then
     }
 
+    func play(_ move: Move, dur: Double = 0.1, durs: [Double]? = nil, loop: Bool) {
+        play(move.anim, seq: move.frames, dur: dur, durs: durs, loop: loop)
+    }
+
+    func oneShot(_ move: Move, dur: Double = 0.1, durs: [Double]? = nil, then: @escaping () -> Void) {
+        oneShot(move.anim, seq: move.frames, dur: dur, durs: durs, then: then)
+    }
+
+    func hold(_ move: Move, dur: Double, for duration: Double, then: @escaping () -> Void) {
+        hold(move.anim, seq: move.frames, dur: dur, for: duration, then: then)
+    }
+
     /// Get him sitting, either facing you (`side == false`) or side-on. Turns use the
     /// in-between frames of the sit animation instead of blending two poses together.
     func ensureSitting(side: Bool = false, _ then: @escaping () -> Void) {
@@ -143,7 +155,7 @@ public final class Cat {
             pose = .sitting
             then()
         case .standing:
-            oneShot("sit", seq: side ? [0, 1, 2, 3] : [0, 1, 2, 3, 4], dur: 0.085) { [unowned self] in
+            oneShot(side ? Moves.sitStandToSide : Moves.sitStandToFront, dur: 0.085) { [unowned self] in
                 self.pose = .sitting
                 then()
             }
@@ -152,9 +164,9 @@ public final class Cat {
                 startFade()
                 then()
             } else if side && !sideSitting {
-                oneShot("sit", seq: [4, 3], durs: [0.08, 0.12]) { then() }
+                oneShot(Moves.sitFrontToSide, durs: [0.08, 0.12]) { then() }
             } else if !side && sideSitting {
-                oneShot("sit", seq: [3, 4], durs: [0.12, 0.08]) { then() }
+                oneShot(Moves.sitSideToFront, durs: [0.12, 0.08]) { then() }
             } else {
                 then()
             }
@@ -164,8 +176,8 @@ public final class Cat {
     func ensureStanding(_ then: @escaping () -> Void) {
         if pose == .standing { then(); return }
         if pose == .lying || player.name == "roll" { startFade() }
-        let seq = (sideSitting && player.name != "roll") ? [3, 2, 1, 0] : [4, 3, 2, 1, 0]
-        oneShot("sit", seq: seq, dur: 0.075) { [unowned self] in
+        let move = (sideSitting && player.name != "roll") ? Moves.sitSideToStand : Moves.sitFrontToStand
+        oneShot(move, dur: 0.075) { [unowned self] in
             self.pose = .standing
             then()
         }
@@ -195,17 +207,17 @@ public final class Cat {
     }
 
     func rebuildIdle() {
-        var seq: [Int] = [0]
+        var move = Moves.idleRest
         var durs: [Double] = [Double.random(in: 1.2...3.5, using: &rng)]
         if Double.random(in: 0..<1, using: &rng) < 0.7 {            // blink
-            seq += [4, 5, 4, 0]
+            move = move + Moves.idleBlink
             durs += [0.06, 0.12, 0.06, Double.random(in: 0.8...2.5, using: &rng)]
         }
         if Double.random(in: 0..<1, using: &rng) < 0.15 {           // perk up and look around
-            seq += [6, 0]
+            move = move + Moves.idleLookAround
             durs += [Double.random(in: 0.8...1.6, using: &rng), 0.6]
         }
-        play("idle", seq: seq, durs: durs, loop: false)
+        play(move, durs: durs, loop: false)
     }
 
     // MARK: main update
@@ -267,7 +279,7 @@ public final class Cat {
         if x < lo { x = lo; vx = abs(vx) * 0.3 }
         if x > hi { x = hi; vx = -abs(vx) * 0.3 }
         if y > env.ceiling - 95 * sc { y = env.ceiling - 95 * sc; vy = min(vy, 0) }
-        if vy <= 0 && player.seq.first != 3 { play("jump", seq: [3], loop: true) }
+        if vy <= 0 && player.seq.first != Moves.jumpFalling.frames.first { play(Moves.jumpFalling, loop: true) }
         if vy <= 0, let s = env.landing(x: x, fromY: prevY, toY: y) {
             y = s.y
             supportID = s.id

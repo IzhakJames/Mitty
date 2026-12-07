@@ -7,15 +7,15 @@ extension Cat {
     func groom() {
         ensureSitting(side: true) { [unowned self] in
             // lick paw, wipe face a few times, settle back
-            var seq: [Int] = [0, 1, 1]
+            var move = Moves.groomStart
             var durs: [Double] = [0.3, 0.25, 0.25]
             for _ in 0..<Int.random(in: 2...4, using: &rng) {
-                seq += [2, 3, 2]
+                move = move + Moves.groomWipe
                 durs += [0.22, 0.3, 0.22]
             }
-            seq += [1, 0]
+            move = move + Moves.groomEnd
             durs += [0.3, 0.5]
-            self.oneShot("groom", seq: seq, durs: durs) { [unowned self] in
+            self.oneShot(move, durs: durs) { [unowned self] in
                 self.sitIdle(Double.random(in: 2...5, using: &rng))
             }
         }
@@ -23,7 +23,7 @@ extension Cat {
 
     func yawn(then: @escaping () -> Void) {
         ensureSitting(side: true) { [unowned self] in
-            self.oneShot("yawn", seq: [0, 1, 2, 3, 0], durs: [0.25, 0.3, 1.1, 0.45, 0.35]) {
+            self.oneShot(Moves.yawn, durs: [0.25, 0.3, 1.1, 0.45, 0.35]) {
                 then()
             }
         }
@@ -31,7 +31,7 @@ extension Cat {
 
     func tailFlick(for duration: Double, then: @escaping () -> Void) {
         ensureSitting(side: true) { [unowned self] in
-            self.hold("tailflick", seq: [0, 1, 2, 3, 2, 1], dur: 0.11, for: duration, then: then)
+            self.hold(Moves.tailFlick, dur: 0.11, for: duration, then: then)
         }
     }
 
@@ -39,10 +39,10 @@ extension Cat {
         ensureSitting(side: true) { [unowned self] in
             self.startFade()   // side-sitting -> lying on his side
             self.inBellyRoll = true
-            self.oneShot("roll", seq: [0, 0, 1, 2], durs: [0.45, 0.2, 0.18, 0.2]) { [unowned self] in
+            self.oneShot(Moves.rollOver, durs: [0.45, 0.2, 0.18, 0.2]) { [unowned self] in
                 self.spawnHearts(1)
                 // wiggle on his back, paws in the air
-                self.hold("roll", seq: [2, 3, 3, 2, 3], dur: 0.35, for: Double.random(in: 3...7, using: &rng)) { [unowned self] in
+                self.hold(Moves.rollWiggle, dur: 0.35, for: Double.random(in: 3...7, using: &rng)) { [unowned self] in
                     self.rollBack(grumpy: false)
                 }
             }
@@ -52,7 +52,7 @@ extension Cat {
     func rollBack(grumpy: Bool) {
         inBellyRoll = false
         if grumpy { spawn("💢", color: .angry, size: 20) }
-        oneShot("roll", seq: [3, 2, 1, 0], durs: [0.12, 0.15, 0.2, grumpy ? 0.3 : 0.6]) { [unowned self] in
+        oneShot(Moves.rollBack, durs: [0.12, 0.15, 0.2, grumpy ? 0.3 : 0.6]) { [unowned self] in
             if grumpy { self.runAway() } else { self.sitIdle(Double.random(in: 2...5, using: &rng)) }
         }
     }

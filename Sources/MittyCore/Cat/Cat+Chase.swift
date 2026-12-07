@@ -44,7 +44,7 @@ extension Cat {
         if tryPounce(dy: dy) { return }
         ensureSitting(side: true) { [unowned self] in
             self.state = .chaseWatch
-            self.play("tailflick", seq: [0, 1, 2, 3, 2, 1], dur: 0.1, loop: true)
+            self.play(Moves.tailFlick, dur: 0.1, loop: true)
         }
     }
 
