@@ -102,14 +102,18 @@ cursor, naps, grooms, and reacts to clicks, petting and dragging.
 - Logs: `/usr/bin/log stream --predicate 'subsystem == "com.izhak.mitty"' --level debug` (plain
   `log` is a zsh builtin).
 - `Resources/frames/`: extracted PNG frames plus `manifest.json` (frames, width, height, anchor x).
+- `tools/extract_all.sh`: re-extracts everything in order (extract.py, then every
+  `tools/sheets/*.json`), runs `check_registration.py`, then `keep_unchanged.py` restores frames
+  whose pixels didn't change. Run it after changing any extractor or sheet; on a clean tree it
+  changes nothing.
 - `tools/extract.py`: cuts the original sheet (`tools/sheet.png`) into frames, with per-row
-  scale fixes in `SCALE`.
-- `tools/extract_expansion.py`: cuts 4×4 grid expansion sheets (`tools/expansion1.png`) and
-  merges them into the manifest. Remove those keys from the manifest before re-running it.
-  (`extract.py` rewrites the manifest from scratch, so after it run this and `extract_sheet.py`
-  again.) Its row 0 (an old belly roll) is no longer used.
-- `tools/extract_sheet.py tools/sheets/NAME.json`: the extractor for new sheets (`bellyroll`,
-  `carry`), any layout: finds the sprites by transparency (labels, numbers, motion lines and
+  scale fixes in `SCALE`. It rewrites the manifest from scratch (`extract_all.sh` then re-adds
+  the rest).
+- `tools/extract_sheet.py tools/sheets/NAME.json`: the extractor for every other sheet. It
+  replaces only its own manifest keys. Specs with `grid` (`expansion1`) use the method expansion
+  1 was first cut with (4×4 cells, seated-height scale, cell-registered), kept so those frames
+  stay pixel-identical; its row 0 (an old belly roll) is unused. Other specs (`bellyroll`,
+  `carry`) work on any layout: finds the sprites by transparency (labels, numbers, motion lines and
   marks are dropped), scales by the spec's `scale` (chosen by head size), places frames on a
   shared canvas (`ground` frames on the ground line, `hang` frames by the top of the head),
   sets the anchor to match the pose it starts from (`anchor`) and eases into the pose it ends in

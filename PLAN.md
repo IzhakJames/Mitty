@@ -167,6 +167,8 @@ next five animations.
   `check_registration.py`, then restores pixel-identical frames from git (so Pillow's byte
   changes don't flood the diff).
 - **Acceptance:** running it twice on a clean tree leaves no changes.
+- **Status (2026-12-07): done.** `tools/extract_all.sh` plus `tools/keep_unchanged.py`; two runs
+  on a clean tree: no changes (36 byte-only rewrites restored each time).
 
 ### P2.2 Manifest metadata instead of hard-coded rules (S)
 - Add `facesRight`, `pose` (standing / sideSitting / frontSitting / lying), `kind`
@@ -183,9 +185,10 @@ next five animations.
 - `tools/sheets/expansion1.json` reproduces today's expansion frames **pixel-identically**
   (regression check), then `extract_expansion.py` is deleted.
 - **Acceptance:** the expansion 1 frames are pixel-identical, and the spec format is documented in §7.
-- **Status (2026-12-07):** `tools/extract_sheet.py` exists and extracts the belly roll and carry
-  sheets (`tools/sheets/*.json`, any layout, segmentation by transparency). Still to do: port
-  expansion 1 to it pixel-identically and delete `extract_expansion.py`.
+- **Status (2026-12-07): done.** `tools/extract_sheet.py` extracts the belly roll and carry
+  sheets (any layout, segmentation by transparency) and expansion 1 (`tools/sheets/expansion1.json`,
+  a `grid` spec that keeps the old method, so all 12 frames are pixel-identical).
+  `extract_expansion.py` is deleted. The spec format is in §7.2.
 
 ### P2.4 Proportion audit and guard rails (M)
 - `tools/contact_sheet.py`: renders every animation at in-game scale on one ground line, with
@@ -500,6 +503,16 @@ Everything here comes from `tools/sheet.png`, which is **the** reference: when i
 - **Facing:** side views face **right**. The app mirrors him for walking left.
 - **Consistency within a row:** same size, same colours, same stripe layout, same tail length.
   Generate a row as one image if your tool allows it, rather than frame by frame.
+- **The spec** (`tools/sheets/NAME.json`, next to `NAME.png`; see `bellyroll.json`, `carry.json`):
+  `source` (the PNG), `frames` (how many sprites; they're found in reading order), `scale`
+  (one per sheet, by head size; `scale_note` says why), `head_check_frames` (upright frames
+  whose mean head size must be within 8 % of 24.2 px), and `animations`: per name, `frames`
+  [first, last], `horizontal` (`{"mode": "body"}` to register on his body, or
+  `{"mode": "grid", "columns": N}`), `ground` (frames on the ground line, or `"all"`) and `hang`
+  (frames held in the air), `anchor` (`frame`, `match` animation, optional `match_frame`),
+  optional `end_anchor` (same plus `ease_from`), and `grab` (`below_head`) for carried frames.
+  Grid specs (`expansion1.json`) instead give `grid` {columns, rows} and `rows` [{name, row,
+  anchor_offset, scale_row}].
 
 ### 7.3 Frames needed
 
