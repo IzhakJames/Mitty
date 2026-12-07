@@ -1,0 +1,24 @@
+{
+  "configurations": [
+    {
+      "type": "swift",
+      "request": "launch",
+      "args": [],
+      "cwd": "${workspaceFolder:Mitty}",
+      "name": "Debug Mitty",
+      "target": "Mitty",
+      "configuration": "debug",
+      "preLaunchTask": "swift: Build Debug Mitty"
+    },
+    {
+      "type": "swift",
+      "request": "launch",
+      "args": [],
+      "cwd": "${workspaceFolder:Mitty}",
+      "name": "Release Mitty",
+      "target": "Mitty",
+      "configuration": "release",
+      "preLaunchTask": "swift: Build Release Mitty"
+    }
+  ]
+}
