@@ -201,6 +201,7 @@ extension Cat {
                 // touches down, scrambles up and runs on (goTo stands him up from sitting)
                 oneShot(Moves.carryTouchDown, dur: 0.1) { [unowned self] in
                     self.pose = .sitting
+                    self.nextGaitSpeed = min(abs(v), self.runSpeed)     // up and away at speed
                     self.goTo(tx, run: true)
                 }
                 return

@@ -14,7 +14,7 @@ extension Cat {
 
     func enterChase() {
         state = .chase
-        playGait("run", speed: chaseRunSpeed)
+        showGait("run")
     }
 
     func endChase() {
@@ -30,16 +30,12 @@ extension Cat {
         let dx = tx - x
         let dy = mouse.y - y
         if abs(dx) > 22 * sc {
-            let run = abs(dx) > 150 * sc
-            let name = run ? "run" : "walk"
-            let speed = run ? chaseRunSpeed : chaseWalkSpeed
-            if player.name != name { playGait(name, speed: speed) }
-            facingRight = dx > 0
-            let step = min(abs(dx), speed * CGFloat(dt))
-            x += dx > 0 ? step : -step
-            player.update(dt)
+            // runs when the cursor is far, eases down to a walk as he closes in
+            let run = abs(dx) > 150 * sc || (player.name == "run" && gaitSpeed > chaseWalkSpeed)
+            let arrived = stepGait(toward: tx, cruise: run ? chaseRunSpeed : chaseWalkSpeed,
+                                   gait: run ? "run" : "walk", dt: dt, stopShort: 22 * sc)
             energy -= dt / 400
-            return
+            if !arrived { return }
         }
         if tryPounce(dy: dy) { return }
         ensureSitting(side: true) { [unowned self] in

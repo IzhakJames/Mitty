@@ -45,7 +45,9 @@ extension Cat {
 
     private func beginMove() {
         state = .move
-        playGait(moveRun ? "run" : "walk", speed: moveRun ? runSpeed : walkSpeed)
+        gaitSpeed = nextGaitSpeed
+        nextGaitSpeed = 0
+        showGait(moveRun ? "run" : "walk")
     }
 
     func finishMove() {

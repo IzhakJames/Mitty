@@ -45,6 +45,10 @@ public final class Cat {
     var airThen: (() -> Void)?
     var moveTarget: CGFloat?
     var moveRun = false
+    /// His speed along the ground while walking or running (pt/s); see `stepGait`.
+    var gaitSpeed: CGFloat = 0
+    /// The speed his next walk or run starts at (a hard throw lands him running).
+    var nextGaitSpeed: CGFloat = 0
     var arrive: (() -> Void)?
     var stateUntil: Double = 0
     var supportID = 0
@@ -237,12 +241,6 @@ public final class Cat {
 
     /// Play a gait at the frame rate that matches his speed, so planted paws stay put on
     /// the ground: each frame he moves exactly one stride (scaled to his size).
-    func playGait(_ name: String, speed: CGFloat) {
-        let stride = lib[name].stride
-        let dur = stride > 0 && speed > 0 ? Double(stride * sc / speed) : 0.1
-        play(name, dur: dur, loop: true)
-    }
-
     func rebuildIdle() {
         var move = Moves.idleRest
         var durs: [Double] = [Double.random(in: 1.2...3.5, using: &rng)]
@@ -283,8 +281,7 @@ public final class Cat {
         let sup = env.support(x: x, y: y)
         if sup.y < y - 1.5 {
             var speed: CGFloat = 0
-            if state == .move { speed = moveRun ? runSpeed : walkSpeed }
-            if state == .chase { speed = runSpeed }
+            if state == .move || state == .chase { speed = gaitSpeed }
             fall(withVX: (facingRight ? 1 : -1) * speed * 0.8)
         } else {
             y = sup.y
@@ -303,18 +300,11 @@ public final class Cat {
 
     private func updateMove(_ dt: Double) {
         guard let tx = moveTarget else { finishMove(); return }
-        let dx = tx - x
-        if abs(dx) < 0.5 { finishMove(); return }
-        facingRight = dx > 0
-        let step = (moveRun ? runSpeed : walkSpeed) * CGFloat(dt)
         energy -= dt / (moveRun ? 300 : 900)
-        if abs(dx) <= step {
+        if stepGait(toward: tx, cruise: moveRun ? runSpeed : walkSpeed, gait: moveRun ? "run" : "walk", dt: dt) {
             x = tx
             finishMove()
-            return
         }
-        x += dx > 0 ? step : -step
-        player.update(dt)
     }
 
     /// One step of flight. Positions follow the exact parabola for constant gravity, so where he
@@ -498,6 +488,7 @@ public final class Cat {
         }
 
         if state != .air && state != .dragged { x = clampX(x) }
+        if state != .move && state != .chase { gaitSpeed = 0 }      // stopped
         checkSupport()
         updatePetting(dt)
         maybeStartChase(dt)
