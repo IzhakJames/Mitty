@@ -1,0 +1,5 @@
+# Python deps for tools/*.py. Pinned: PNG bytes differ between Pillow versions.
+# Setup: python3 -m venv .venv && .venv/bin/pip install -r tools/requirements.txt
+pillow==13.0.0
+numpy==2.5.5
+scipy==1.18.1

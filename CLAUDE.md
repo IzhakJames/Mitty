@@ -6,7 +6,12 @@ cursor, naps, grooms, and reacts to clicks, petting and dragging.
 
 ## Build & run
 - `./build.sh` compiles with `swiftc` (no Xcode project), bundles `build/Mitty.app` and launches it.
-- `./build.sh --install` also copies it to /Applications.
+- `./build.sh --install` also copies it to /Applications; `--no-launch` only builds.
+- Compiler warnings fail the build (`-warnings-as-errors`), and so does a failed code signature.
+- The bundle is assembled and signed in `~/Library/Caches/com.izhak.mitty.build`, then copied to
+  `build/`. The project lives on an iCloud-synced Desktop, whose file provider adds extended
+  attributes that make `codesign` fail intermittently inside the project folder.
+- Version: `VERSION` holds the marketing version; the build number is the git commit count.
 - After any code change: run `./build.sh`, fix compile errors and warnings, then relaunch.
 
 ## Layout
@@ -29,8 +34,9 @@ cursor, naps, grooms, and reacts to clicks, petting and dragging.
   aren't body-registered. Run it after any re-extraction.
 - `tools/preview_walk.py`: before/after GIF of the walk or run at real speed, in `previews/`
   (`--before REV` picks the git revision to compare with).
-- Python tools need Pillow, NumPy and SciPy: `python3 -m venv .venv && .venv/bin/pip install
-  pillow numpy scipy`, then run them with `.venv/bin/python`. Pillow's PNG bytes vary between
+- Python tools need Pillow, NumPy and SciPy (pinned in `tools/requirements.txt`):
+  `python3 -m venv .venv && .venv/bin/pip install -r tools/requirements.txt`, then run them with
+  `.venv/bin/python`. Pillow's PNG bytes vary between
   versions: after re-extracting, `git checkout` frames whose pixels didn't change.
 
 ## Rules for sprites & animation
