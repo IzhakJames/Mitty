@@ -367,6 +367,14 @@ Goal: Mitty behaves like a real cat with his own agenda: needs and moods drive w
      (`NSProcessInfoPowerStateDidChange`) and, optionally, on battery
 5. **Window list:** refresh on app activation and window events plus every 1 s while active,
    every 5 s while asleep (today: every 0.4 s always).
+- **Status (2026-12-07): steps 1–3 done.** CPU (`tools/measure_cpu.sh -s 30`, this Mac, on
+  power), before → after: idle 4.4 → 0.2 %, walking 10.8 → 1.5 %, running 10.7 → 2.7 %, asleep
+  17.9 → 0.2 %. (The walk/run baselines may include some sitting: scenarios started late then.)
+  Finding: moving the panel window was the biggest cost, not drawing, so the panel now has
+  600 pt of slack each side and moves only every 6–16 s. Particles are CA animations. Pacing:
+  60 / 30 Hz display link or a timer for the next frame (≤ 0.5 s); a paced simulated hour
+  averages 8 ticks/s. Not done: steps 4–5 (pause on screen sleep, Low Power Mode, window-list
+  refresh, which is now most of the walking cost); the "on battery" and Energy Impact checks.
 - **Acceptance:**
   - < 1 % CPU asleep, < 3 % walking, < 6 % chasing, on battery
   - Activity Monitor's Energy Impact "Low"

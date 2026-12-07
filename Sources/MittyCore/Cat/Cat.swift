@@ -72,6 +72,9 @@ public final class Cat {
     var stateSince: Double = 0
     var lostFor: Double = 0
     var recoveries: [String] = []
+    /// A behaviour held for measuring (`pin(_:)`), or nil for his own choices.
+    public internal(set) var scenario: Scenario?
+    var particleSerial = 0
     var sideSitting = false   // seated side-on (groom, yawn, tail flick…) vs facing you
     var lastFlip: Double = 0
 
@@ -486,7 +489,7 @@ public final class Cat {
         if state != .air && state != .dragged { x = clampX(x) }
         checkSupport()
         updatePetting(dt)
-        maybeStartChase()
+        maybeStartChase(dt)
         updateParticles(dt)
         watchdog(dt, cursor: input.mouse)
     }

@@ -69,12 +69,13 @@ extension Cat {
         return false
     }
 
-    func maybeStartChase() {
+    /// A fast cursor nearby may set him off: a 3 % chance per 1/60 s, whatever the tick rate.
+    func maybeStartChase(_ dt: Double) {
         guard !chasing, now > chaseCooldown, energy > 0.25, state == .idle || state == .move else { return }
         let dx = mouse.x - x
         let dy = mouse.y - (y + 40 * sc)
         let dist = sqrt(dx * dx + dy * dy)
-        if mouseSpeed > 1400 && dist < 420 * sc && Double.random(in: 0..<1, using: &rng) < 0.03 {
+        if mouseSpeed > 1400 && dist < 420 * sc && Double.random(in: 0..<1, using: &rng) < 1 - pow(0.97, dt * 60) {
             startChase(duration: Double.random(in: 6...12, using: &rng))
         }
     }

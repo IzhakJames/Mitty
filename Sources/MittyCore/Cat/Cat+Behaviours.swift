@@ -21,6 +21,7 @@ extension Cat {
     }
 
     func settle() {
+        if let s = scenario, s != .idle { act(s); return }
         sitIdle(Double.random(in: 3...8, using: &rng))
     }
 
@@ -200,7 +201,7 @@ extension Cat {
             self.startFade()
             self.pose = .lying
             self.state = .sleep
-            self.stateUntil = self.now + Double.random(in: 45...120, using: &rng)
+            self.stateUntil = self.scenario == .sleep ? .infinity : self.now + Double.random(in: 45...120, using: &rng)
             self.nextZ = self.now + 1.2
             self.play("sleep", dur: 0.8, loop: true)
         }

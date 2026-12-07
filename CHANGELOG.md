@@ -1,5 +1,17 @@
 # Changelog
 
+## Performance (P4.4 steps 1–3, 2026-12-07)
+- Mitty uses far less CPU (measured on this Mac): sitting 4.4 → 0.2 %, walking 10.8 → 1.5 %,
+  running 10.7 → 2.7 %, asleep 17.9 → 0.2 %.
+- He's drawn with Core Animation layers instead of being repainted every tick, and his window
+  only moves every several seconds (he walks across it), since moving it was the biggest cost.
+- He's updated only as often as needed: 60 times a second when flying, carried, running or
+  chasing, 30 when walking or being petted, and otherwise only when his next frame is due.
+  Moving the cursor near him wakes him straight away.
+- Hearts and z's float on their own (Core Animation), without waking the app.
+- The odds he starts chasing a fast cursor no longer depend on the tick rate.
+- `tools/measure_cpu.sh` measures his CPU use while sitting, walking, running and asleep.
+
 ## Open at Login, done properly (P1.8, 2026-12-07)
 - "Open at Login" only registers the installed copy (in Applications). From the build folder it
   explains how to install him instead, since that copy changes with every build.

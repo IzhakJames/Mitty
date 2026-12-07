@@ -7,6 +7,7 @@ extension Cat {
     private var mouseOnMyScreen: Bool { env.screenFrame.contains(mouse) }
 
     func decide() {
+        if let s = scenario { act(s); return }
         if followCursor { startChase(duration: .infinity); return }
         var options: [(Double, () -> Void)] = []
         let tired = energy < 0.3

@@ -46,5 +46,7 @@ public struct Player: Sendable {
     }
 
     public var frame: Frame { anim.frames[seq[pos]] }
+    /// Seconds until the frame shown changes (or the sequence finishes); infinite once finished.
+    public var timeToNextFrame: Double { finished ? .infinity : max(0, durations[pos] - t) }
     public var name: String { anim.name }
 }

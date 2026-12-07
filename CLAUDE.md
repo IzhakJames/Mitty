@@ -68,14 +68,27 @@ cursor, naps, grooms, and reacts to clicks, petting and dragging.
 - `Sources/Mitty/`: the app (AppKit), one folder per area:
   - `World/SystemWorldSource.swift`: copies `NSScreen` and `CGWindowListCopyWindowInfo` into the
     core's `ScreenInfo` / `WindowInfo`, unfiltered.
-  - `Panel/SpriteImages.swift`: wraps each frame's `CGImage` in an `NSImage` once, for drawing.
   - `Panel/CatPanel.swift` / `Panel/CatView.swift`: borderless, non-activating, transparent panel
     that follows the cat. Clicks pass through except on his opaque pixels (alpha hit-test). The
     panel reaches `CatView.bottomMargin` below his ground line, and the view rotates him by
     `cat.tilt` around `cat.tiltPivot` while he's carried.
+  - Drawing is Core Animation layers, not `draw(_:)`: `CatView.render()` sets the sprite layer's
+    `contents` to the frame's `CGImage` only when it changes (flipped by a transform); particles
+    are layers animated by CA from when they appear (`Particle.id` tells new ones apart). The
+    panel is `AppDelegate.slack` (600 pt) wider on each side and only jumps when he nears its
+    edge: moving a window costs a window-server round trip, so he walks across a still panel.
+  - Ticking is paced (`Cat.pace`, `Cat+Pacing`): a display link at 60 Hz (flying, carried,
+    running, chasing, crossfades) or 30 Hz (walking, cursor over him); otherwise paused, with a
+    timer for when his frame or plan is next due (at most 0.5 s). A global mouse-moved monitor
+    wakes him when the cursor comes within `attentionRadius`. Menu commands call `nudge()`.
+    Anything new that changes on screen between ticks needs a `pace` rule, or it'll stutter.
+  - Measuring: `tools/measure_cpu.sh [-s SECS] [idle walk run sleep]` launches him held in one
+    behaviour (`-MittyScenario`, `Cat+Scenario`) and averages `top`. Debug options:
+    `-MittySnapshotDir DIR` saves the panel's layers as PNGs every second (no Screen Recording
+    permission needed); `Log.perf` signposts wrap each tick.
   - `App/SystemClock.swift`: `CACurrentMediaTime`. `Panel/CatView.swift` also maps `ParticleColor`
     to `NSColor` (`Palette`).
-  - `App/AppDelegate.swift` (60 Hz timer, panel), `App/StatusMenu.swift` (menu-bar paw menu),
+  - `App/AppDelegate.swift` (tick loop, panel), `App/StatusMenu.swift` (menu-bar paw menu),
     `App/MittyApp.swift` (`@main`). No Dock icon (`LSUIElement`). A second running copy quits
   at launch. "Open at Login" follows `LoginItem` (core): only the copy in /Applications or
   ~/Applications registers.

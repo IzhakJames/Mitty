@@ -71,13 +71,14 @@ extension AppDelegate {
         }
     }
 
-    @objc private func callCat() { cat.summon() }
-    @objc private func napTime() { cat.goSleep() }
-    @objc private func chaseNow() { cat.startChase(duration: 12) }
+    @objc private func callCat() { cat.summon(); nudge() }
+    @objc private func napTime() { cat.goSleep(); nudge() }
+    @objc private func chaseNow() { cat.startChase(duration: 12); nudge() }
 
     @objc private func toggleFollow() {
         cat.followCursor.toggle()
         defaults.set(cat.followCursor, forKey: "followCursor")
+        nudge()
     }
 
     @objc private func toggleClickThrough() {
@@ -93,10 +94,12 @@ extension AppDelegate {
         panel.setContentSize(size)
         view.frame = NSRect(origin: .zero, size: size)
         positionPanel()
+        nudge()
     }
 
     @objc private func toggleHidden() {
         if panel.isVisible { panel.orderOut(nil) } else { panel.orderFrontRegardless() }
+        nudge()
     }
 
     private func loginMenu() -> LoginItem.Menu {

@@ -7,4 +7,6 @@ public enum Log {
     public static let cat = Logger(subsystem: "com.izhak.mitty", category: "cat")
     /// The app: loading sprites, displays.
     public static let app = Logger(subsystem: "com.izhak.mitty", category: "app")
+    /// Intervals around each tick and draw, for Instruments' os_signpost / Points of Interest.
+    public static let perf = OSSignposter(subsystem: "com.izhak.mitty", category: "perf")
 }

@@ -11,7 +11,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     var view: CatView!
     var cat: Cat!
     var statusItem: NSStatusItem!
-    private var timer: Timer?
+    /// Ticks him every display frame (60 or 30 Hz) while he moves; paused while he's calm.
+    private var link: CADisplayLink?
+    /// Wakes him when something is next due while he's calm.
+    private var wakeTimer: Timer?
+    private var mouseMonitors: [Any] = []
+    /// Ticks at 30 Hz or more until then: the cursor has been moving near him.
+    private var attentiveUntil: Double = 0
     private var lastTick = CACurrentMediaTime()
     private var lastIgnore = true
     let defaults = UserDefaults.standard
@@ -65,16 +71,51 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         buildPanel()
         buildMenu()
         cat.followCursor = defaults.bool(forKey: "followCursor")
+        // `-MittyScenario sleep|idle|walk|run` on the command line holds one behaviour (measuring)
+        if let name = defaults.string(forKey: "MittyScenario") {
+            if let s = Scenario(rawValue: name) {
+                Log.app.notice("scenario: \(name, privacy: .public)")
+                cat.pin(s)
+            } else {
+                Log.app.error("unknown scenario \(name, privacy: .public)")
+            }
+        }
 
-        let t = Timer(timeInterval: 1.0 / 60.0, target: self, selector: #selector(tick), userInfo: nil, repeats: true)
-        RunLoop.main.add(t, forMode: .common)
-        timer = t
+        let l = view.displayLink(target: self, selector: #selector(frameTick(_:)))
+        l.add(to: .main, forMode: .common)
+        link = l
+        // the cursor moving near him wakes him (to be petted, chased, or clicked); no permission
+        // needed for mouse moves
+        let near: (NSEvent) -> Void = { [weak self] _ in MainActor.assumeIsolated { self?.mouseMoved() } }
+        if let g = NSEvent.addGlobalMonitorForEvents(matching: [.mouseMoved, .leftMouseDragged], handler: near) {
+            mouseMonitors.append(g)
+        }
+        if let l = NSEvent.addLocalMonitorForEvents(matching: [.mouseMoved, .leftMouseDragged, .leftMouseDown],
+                                                    handler: { e in near(e); return e }) {
+            mouseMonitors.append(l)
+        }
+        schedule()
+        // `-MittySnapshotDir DIR`: save what the panel shows as DIR/mitty_N.png every second
+        // (checking the renderer without Screen Recording permission)
+        if let dir = defaults.string(forKey: "MittySnapshotDir") {
+            var n = 0
+            Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    n += 1
+                    self?.view.snapshot(to: URL(fileURLWithPath: dir).appendingPathComponent("mitty_\(n).png"))
+                }
+            }
+        }
         NotificationCenter.default.addObserver(self, selector: #selector(screensChanged),
                                                name: NSApplication.didChangeScreenParametersNotification, object: nil)
     }
 
+    /// Room the panel leaves on each side of him: he walks across it, and the panel (a
+    /// window-server round trip to move) only jumps ahead when he nears its edge.
+    static let slack: CGFloat = 600
+
     func panelSize() -> NSSize {
-        NSSize(width: ceil(cat.lib.maxHalfWidth * 2 * cat.sc + 70),
+        NSSize(width: ceil(cat.lib.maxHalfWidth * 2 * cat.sc + 70 + 2 * AppDelegate.slack),
                height: ceil(cat.lib.maxHeight * cat.sc + 100 + CatView.bottomMargin))
     }
 
@@ -95,22 +136,50 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         panel.animationBehavior = .none
         view = CatView(frame: NSRect(origin: .zero, size: size))
         view.cat = cat
-        view.images = SpriteImages(lib: cat.lib)
         panel.contentView = view
         positionPanel()
         panel.orderFrontRegardless()
     }
 
+    /// Follows his height exactly; sideways, moves only when he's within 40 pt of the slack's
+    /// end, and then puts him at the other end, so he has the whole width ahead of him.
     func positionPanel() {
-        let size = panel.frame.size
-        panel.setFrameOrigin(NSPoint(x: cat.x - size.width / 2, y: cat.y - Cat.footPad * cat.sc - CatView.bottomMargin))
+        let f = panel.frame
+        var x = f.minX
+        let off = cat.x - f.midX
+        let reach = AppDelegate.slack - 40
+        if abs(off) > reach { x = cat.x + (off > 0 ? reach : -reach) - f.width / 2 }
+        let origin = NSPoint(x: x, y: cat.y - Cat.footPad * cat.sc - CatView.bottomMargin)
+        if f.origin != origin { panel.setFrameOrigin(origin) }
     }
 
-    @objc private func tick() {
+    @objc private func frameTick(_ link: CADisplayLink) { tick() }
+
+    @objc private func timerTick() {
+        wakeTimer = nil
+        tick()
+    }
+
+    private func mouseMoved() {
+        guard let cat = cat, panel.isVisible else { return }
+        let m = NSEvent.mouseLocation
+        guard hypot(m.x - cat.x, m.y - (cat.y + 40 * cat.sc)) < cat.attentionRadius else { return }
+        let wasCalm = link?.isPaused ?? true
+        attentiveUntil = CACurrentMediaTime() + 0.6
+        if wasCalm { tick() }
+    }
+
+    /// Ticks now, after something outside the tick changed him (a menu command, the displays).
+    func nudge() { tick() }
+
+    private func tick() {
         let t = CACurrentMediaTime()
-        let dt = min(max(t - lastTick, 0.001), 0.05)
+        let dt = t - lastTick                  // the core caps long gaps at 1 s
         lastTick = t
+        defer { schedule() }
         guard panel.isVisible else { return }
+        let interval = Log.perf.beginInterval("tick")
+        defer { Log.perf.endInterval("tick", interval) }
         let m = NSEvent.mouseLocation
         cat.tick(dt: dt, input: CatInput(mouse: m))
         positionPanel()
@@ -119,11 +188,37 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             panel.ignoresMouseEvents = ignore
             lastIgnore = ignore
         }
-        view.needsDisplay = true
+        view.render()
+    }
+
+    /// Picks how he's ticked next: by the display link at 60 or 30 Hz, or by a timer when calm.
+    private func schedule() {
+        guard let link = link else { return }
+        var pace = panel.isVisible ? cat.pace : .calm(1)
+        if case .calm = pace, CACurrentMediaTime() < attentiveUntil { pace = .smooth }
+        switch pace {
+        case .fast, .smooth:
+            let hz: Float = pace == .fast ? 60 : 30
+            if link.preferredFrameRateRange.preferred != hz {
+                link.preferredFrameRateRange = CAFrameRateRange(minimum: hz / 2, maximum: 60, preferred: hz)
+            }
+            wakeTimer?.invalidate()
+            wakeTimer = nil
+            if link.isPaused { lastTick = CACurrentMediaTime() - 1.0 / Double(hz) }
+            link.isPaused = false
+        case .calm(let delay):
+            link.isPaused = true
+            wakeTimer?.invalidate()
+            let timer = Timer(timeInterval: delay, target: self, selector: #selector(timerTick), userInfo: nil, repeats: false)
+            timer.tolerance = min(0.05, delay * 0.1)
+            RunLoop.main.add(timer, forMode: .common)
+            wakeTimer = timer
+        }
     }
 
     @objc private func screensChanged() {
         Log.app.notice("displays changed: \(NSScreen.screens.count) now")
         cat.refreshEnvironment()
+        nudge()
     }
 }
