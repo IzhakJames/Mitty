@@ -45,6 +45,7 @@ from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from frame_metrics import ALPHA, alpha_mask, body_ref_x, head_size, load_rgba
+import manifest_meta
 
 CORE_ALPHA = 100     # "solid" pixels, used to find the sprites
 FRINGE = 3           # px (sheet scale) of soft edge kept around each sprite's solid pixels
@@ -161,6 +162,7 @@ def extract_grid(spec, src, frames_dir):
         anchor = PAD + (row["anchor_offset"] - x0) * scale
         manifest[name] = dict(frames=files, width=out_w, height=out_h, anchor=round(anchor, 2))
         print(f"  {name}: {out_w} x {out_h}, anchor {anchor:.1f}")
+    manifest_meta.apply(manifest)
     json.dump(manifest, open(manifest_path, "w"), indent=1)
 
 
@@ -336,6 +338,7 @@ def main():
         if bad:
             sys.exit(1)
 
+    manifest_meta.apply(manifest)
     json.dump(manifest, open(manifest_path, "w"), indent=1)
 
 

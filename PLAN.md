@@ -176,6 +176,11 @@ next five animations.
 - The app stops hard-coding `name != "sleep"` and the `sideSitting` switch in `play()`.
 - **Files:** extractors, `Manifest.swift`, `Cat.swift`
 - **Acceptance:** same behaviour; a test checks every animation has the metadata.
+- **Status (2026-12-07): done.** `tools/manifest_meta.py` (one table, applied by both extractors)
+  adds `facesRight`, `pose` (+ `framePoses` for `sit`), `kind` and `blendsOut`; the loader
+  validates them (a gait without `stride` is an error). The core no longer checks names for
+  facing, side-sitting, blending or gait timing. A test checks every move gives the same
+  side-sitting result as the old name rule.
 
 ### P2.3 Generic, spec-driven sheet extractor (M)
 - `tools/extract_sheet.py SHEET.png SPEC.json FRAMES_DIR` replaces `extract_expansion.py`. The

@@ -146,7 +146,7 @@ extension Cat {
         next = nil
         inBellyRoll = false
         if pose == .lying { spawn("!", color: .accent) }
-        if pose == .lying || Cat.blendsOut(player.name) { startFade() }
+        if pose == .lying || player.anim.blendsOut { startFade() }
         vx = v
         vy = 0
         state = .air

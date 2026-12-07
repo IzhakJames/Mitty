@@ -1,5 +1,13 @@
 # Changelog
 
+## Animation pipeline (P2.1–P2.3, 2026-12-07)
+- `tools/extract_all.sh` re-extracts every frame from the source sheets in one command, checks
+  them, and keeps unchanged frames as they were (running it twice changes nothing).
+- Expansion 1 is now cut by the same spec-driven extractor as the belly roll and carry, with
+  identical pixels; the old one-off script is gone.
+- The manifest now says which way each animation faces, his pose, how it plays and whether it
+  blends out, instead of the app knowing that by animation name. No visible change.
+
 ## Battery (P4.4 steps 4–5, 2026-12-07)
 - Mitty stops completely while your displays are asleep, while you're switched to another user,
   and while he's hidden.

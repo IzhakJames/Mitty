@@ -143,9 +143,6 @@ public final class Cat {
     /// Whether `anim` must be mirrored to face his way.
     public func flip(for anim: Anim) -> Bool { facingRight != anim.facesRight }
 
-    /// Animations drawn in a different style from the sit frames they hand over to (the belly
-    /// roll and carry sheets): blend briefly when leaving them.
-    static func blendsOut(_ anim: String) -> Bool { anim == "bellyroll" || anim == "carry" }
 
     func startFade() {
         fade = (player.frame, player.anim, flip(for: player.anim), Cat.fadeTime)
@@ -156,11 +153,8 @@ public final class Cat {
         let sq = seq ?? Array(0..<a.frames.count)
         let ds = durs ?? Array(repeating: dur, count: sq.count)
         player = Player(anim: a, seq: sq, durations: ds, loop: loop)
-        switch name {
-        case "groom", "yawn", "tailflick", "play", "bellyroll", "carry": sideSitting = true
-        case "sit": sideSitting = (sq.last == Moves.sitSideFrame)
-        default: sideSitting = false
-        }
+        // how he's sitting once this has played: side-on or not (manifest pose of the last frame)
+        sideSitting = a.pose(atFrame: player.seq.last ?? 0) == .sideSitting
     }
 
     func oneShot(_ name: String, seq: [Int]? = nil, dur: Double = 0.1, durs: [Double]? = nil,
@@ -205,7 +199,7 @@ public final class Cat {
                 then()
             }
         case .sitting:
-            if Cat.blendsOut(player.name) { startFade() }
+            if player.anim.blendsOut { startFade() }
             if side && !sideSitting {
                 oneShot(Moves.sitFrontToSide, durs: [0.08, 0.12]) { then() }
             } else if !side && sideSitting {
@@ -218,7 +212,7 @@ public final class Cat {
 
     func ensureStanding(_ then: @escaping () -> Void) {
         if pose == .standing { then(); return }
-        if pose == .lying || Cat.blendsOut(player.name) { startFade() }
+        if pose == .lying || player.anim.blendsOut { startFade() }
         let move = (sideSitting && pose == .sitting) ? Moves.sitSideToStand : Moves.sitFrontToStand
         oneShot(move, dur: 0.075) { [unowned self] in
             self.pose = .standing
@@ -245,7 +239,7 @@ public final class Cat {
     /// the ground: each frame he moves exactly one stride (scaled to his size).
     func playGait(_ name: String, speed: CGFloat) {
         let stride = lib[name].stride
-        let dur = stride > 0 && speed > 0 ? Double(stride * sc / speed) : (name == "run" ? 0.065 : 0.1)
+        let dur = stride > 0 && speed > 0 ? Double(stride * sc / speed) : 0.1
         play(name, dur: dur, loop: true)
     }
 

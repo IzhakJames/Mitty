@@ -80,6 +80,34 @@ public final class SpriteLibrary: Sendable {
                 }
                 grab = CGPoint(x: pair[0].doubleValue, y: pair[1].doubleValue)
             }
+            // metadata (tools/manifest_meta.py)
+            func flag(_ field: String) throws -> Bool? {
+                guard let v = info[field] else { return nil }
+                guard let b = v as? Bool, CFGetTypeID(v as CFTypeRef) == CFBooleanGetTypeID() else {
+                    throw LoadError.badField(anim: name, field: field)
+                }
+                return b
+            }
+            func choice<T: RawRepresentable>(_ field: String, _: T.Type) throws -> T? where T.RawValue == String {
+                guard let v = info[field] else { return nil }
+                guard let s = v as? String, let t = T(rawValue: s) else { throw LoadError.badField(anim: name, field: field) }
+                return t
+            }
+            let facesRight = try flag("facesRight") ?? true
+            let blendsOut = try flag("blendsOut") ?? false
+            let pose = try choice("pose", AnimPose.self) ?? .standing
+            let kind = try choice("kind", AnimKind.self) ?? .oneShot
+            var framePoses: [AnimPose]?
+            if let v = info["framePoses"] {
+                guard let list = v as? [String], list.count == files.count else {
+                    throw LoadError.badField(anim: name, field: "framePoses")
+                }
+                framePoses = try list.map { s in
+                    guard let p = AnimPose(rawValue: s) else { throw LoadError.badField(anim: name, field: "framePoses") }
+                    return p
+                }
+            }
+            if kind == .gait && stride <= 0 { throw LoadError.badField(anim: name, field: "stride") }
             var frames: [Frame] = []
             for file in files {
                 guard let image = Self.loadImage(base.appendingPathComponent(file)) else {
@@ -92,8 +120,8 @@ public final class SpriteLibrary: Sendable {
                 frames.append(Frame(index: frames.count, image: image))
             }
             anims[name] = Anim(name: name, frames: frames, width: CGFloat(w), height: CGFloat(h),
-                               anchorX: CGFloat(anchor), facesRight: name != "sleep", stride: CGFloat(stride),
-                               grab: grab)
+                               anchorX: CGFloat(anchor), facesRight: facesRight, stride: CGFloat(stride),
+                               grab: grab, pose: pose, framePoses: framePoses, kind: kind, blendsOut: blendsOut)
             maxHalfWidth = max(maxHalfWidth, CGFloat(max(anchor, w - anchor)))
             maxHeight = max(maxHeight, CGFloat(h))
         }

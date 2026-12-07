@@ -12,7 +12,10 @@
   ],
   "width": 99,
   "height": 95,
-  "anchor": 49.62
+  "anchor": 49.62,
+  "facesRight": true,
+  "pose": "frontSitting",
+  "kind": "loop"
  },
  "walk": {
   "frames": [
@@ -28,7 +31,10 @@
   "width": 163,
   "height": 98,
   "anchor": 72.64,
-  "stride": 14.0
+  "stride": 14.0,
+  "facesRight": true,
+  "pose": "standing",
+  "kind": "gait"
  },
  "run": {
   "frames": [
@@ -44,7 +50,10 @@
   "width": 174,
   "height": 87,
   "anchor": 84.26,
-  "stride": 14.5
+  "stride": 14.5,
+  "facesRight": true,
+  "pose": "standing",
+  "kind": "gait"
  },
  "sit": {
   "frames": [
@@ -56,7 +65,17 @@
   ],
   "width": 133,
   "height": 97,
-  "anchor": 46.3
+  "anchor": 46.3,
+  "facesRight": true,
+  "pose": "standing",
+  "kind": "oneShot",
+  "framePoses": [
+   "standing",
+   "standing",
+   "standing",
+   "sideSitting",
+   "frontSitting"
+  ]
  },
  "sleep": {
   "frames": [
@@ -67,7 +86,10 @@
   ],
   "width": 130,
   "height": 74,
-  "anchor": 63.0
+  "anchor": 63.0,
+  "facesRight": false,
+  "pose": "lying",
+  "kind": "loop"
  },
  "jump": {
   "frames": [
@@ -80,7 +102,10 @@
   ],
   "width": 117,
   "height": 84,
-  "anchor": 32.72
+  "anchor": 32.72,
+  "facesRight": true,
+  "pose": "standing",
+  "kind": "oneShot"
  },
  "play": {
   "frames": [
@@ -92,7 +117,10 @@
   ],
   "width": 113,
   "height": 119,
-  "anchor": 52.5
+  "anchor": 52.5,
+  "facesRight": true,
+  "pose": "sideSitting",
+  "kind": "loop"
  },
  "stretch": {
   "frames": [
@@ -105,40 +133,10 @@
   ],
   "width": 183,
   "height": 108,
-  "anchor": 87.36
- },
- "groom": {
-  "frames": [
-   "groom_1.png",
-   "groom_2.png",
-   "groom_3.png",
-   "groom_4.png"
-  ],
-  "width": 99,
-  "height": 97,
-  "anchor": 68.14
- },
- "yawn": {
-  "frames": [
-   "yawn_1.png",
-   "yawn_2.png",
-   "yawn_3.png",
-   "yawn_4.png"
-  ],
-  "width": 99,
-  "height": 102,
-  "anchor": 68.14
- },
- "tailflick": {
-  "frames": [
-   "tailflick_1.png",
-   "tailflick_2.png",
-   "tailflick_3.png",
-   "tailflick_4.png"
-  ],
-  "width": 109,
-  "height": 95,
-  "anchor": 80.34
+  "anchor": 87.36,
+  "facesRight": true,
+  "pose": "standing",
+  "kind": "oneShot"
  },
  "bellyroll": {
   "frames": [
@@ -169,7 +167,11 @@
   ],
   "width": 174,
   "height": 98,
-  "anchor": 69.54
+  "anchor": 69.54,
+  "facesRight": true,
+  "pose": "sideSitting",
+  "kind": "oneShot",
+  "blendsOut": true
  },
  "carry": {
   "frames": [
@@ -200,6 +202,52 @@
   "grab": [
    31.1,
    81.4
-  ]
+  ],
+  "facesRight": true,
+  "pose": "sideSitting",
+  "kind": "oneShot",
+  "blendsOut": true
+ },
+ "groom": {
+  "frames": [
+   "groom_1.png",
+   "groom_2.png",
+   "groom_3.png",
+   "groom_4.png"
+  ],
+  "width": 99,
+  "height": 97,
+  "anchor": 68.14,
+  "facesRight": true,
+  "pose": "sideSitting",
+  "kind": "oneShot"
+ },
+ "yawn": {
+  "frames": [
+   "yawn_1.png",
+   "yawn_2.png",
+   "yawn_3.png",
+   "yawn_4.png"
+  ],
+  "width": 99,
+  "height": 102,
+  "anchor": 68.14,
+  "facesRight": true,
+  "pose": "sideSitting",
+  "kind": "oneShot"
+ },
+ "tailflick": {
+  "frames": [
+   "tailflick_1.png",
+   "tailflick_2.png",
+   "tailflick_3.png",
+   "tailflick_4.png"
+  ],
+  "width": 109,
+  "height": 95,
+  "anchor": 80.34,
+  "facesRight": true,
+  "pose": "sideSitting",
+  "kind": "loop"
  }
 }

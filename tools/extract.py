@@ -157,4 +157,6 @@ for name, r in ROWS.items():
         manifest[name]["stride"] = round(stride * sc, 2)
     print(name, k, "frames", W, "x", H, "stride", manifest[name].get("stride", "-"))
 
+import manifest_meta
+manifest_meta.apply(manifest)
 json.dump(manifest, open(os.path.join(outdir, "manifest.json"), "w"), indent=1)

@@ -101,7 +101,11 @@ cursor, naps, grooms, and reacts to clicks, petting and dragging.
   ~/Applications registers.
 - Logs: `/usr/bin/log stream --predicate 'subsystem == "com.izhak.mitty"' --level debug` (plain
   `log` is a zsh builtin).
-- `Resources/frames/`: extracted PNG frames plus `manifest.json` (frames, width, height, anchor x).
+- `Resources/frames/`: extracted PNG frames plus `manifest.json` (frames, width, height, anchor x,
+  and `stride` / `grab` where needed, plus metadata from `tools/manifest_meta.py`: `facesRight`,
+  `pose` / `framePoses`, `kind`, `blendsOut`). New animations need a `META` entry there, or the
+  extractors fail. The core reads rules from it instead of names: `Cat.play` takes how he's
+  sitting afterwards from the pose of the last frame played.
 - `tools/extract_all.sh`: re-extracts everything in order (extract.py, then every
   `tools/sheets/*.json`), runs `check_registration.py`, then `keep_unchanged.py` restores frames
   whose pixels didn't change. Run it after changing any extractor or sheet; on a clean tree it
@@ -151,7 +155,7 @@ cursor, naps, grooms, and reacts to clicks, petting and dragging.
 - Gait frame times come from the manifest's `stride` (px a planted paw moves back per frame):
   `frame time = stride × sc / speed` (`Cat.playGait`). Change walk/run speed in Swift and the
   legs follow, so his paws don't skate. Don't hard-code gait frame times.
-- `facesRight`: every animation faces right except `sleep`. Flipping is done when drawing.
+- `facesRight` (manifest): every animation faces right except `sleep`. Flipping is done when drawing.
 - Don't crossfade between poses that have in-between frames. Front↔side turns go through
   `sit` frame index 3 (the ¾ view): see `ensureSitting(side:)` / `ensureStanding`.
   Crossfades (`startFade`) are only for lying↔sitting and the belly roll.

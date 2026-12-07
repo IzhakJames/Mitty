@@ -95,6 +95,11 @@ struct SpriteLibraryTests {
         (#"{"idle": {"frames": ["a.png"], "width": 99, "height": 95, "stride": true}}"#, .badField(anim: "idle", field: "stride")),
         (#"{"idle": {"frames": ["a.png"], "width": 99, "height": 95, "grab": [1]}}"#, .badField(anim: "idle", field: "grab")),
         (#"{"idle": {"frames": ["a.png"], "width": 99, "height": 95}, "sit": 3}"#, .badField(anim: "sit", field: "entry")),
+        (#"{"idle": {"frames": ["a.png"], "width": 99, "height": 95, "facesRight": 1}}"#, .badField(anim: "idle", field: "facesRight")),
+        (#"{"idle": {"frames": ["a.png"], "width": 99, "height": 95, "pose": "flying"}}"#, .badField(anim: "idle", field: "pose")),
+        (#"{"idle": {"frames": ["a.png"], "width": 99, "height": 95, "kind": "gait"}}"#, .badField(anim: "idle", field: "stride")),
+        (#"{"idle": {"frames": ["a.png", "b.png"], "width": 99, "height": 95, "framePoses": ["lying"]}}"#, .badField(anim: "idle", field: "framePoses")),
+        (#"{"idle": {"frames": ["a.png"], "width": 99, "height": 95, "blendsOut": "yes"}}"#, .badField(anim: "idle", field: "blendsOut")),
     ]
 
     @Test("a broken manifest or frame is an error naming what to fix", arguments: broken.indices)

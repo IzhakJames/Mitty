@@ -64,4 +64,43 @@ struct ManifestFileTests {
             #expect(anchor > 0 && anchor < entry.width, "\(entry.name) anchor \(anchor) outside 0…\(entry.width)")
         }
     }
+
+    @Test("every animation has its metadata: facing, pose, kind")
+    func metadata() throws {
+        let data = try Data(contentsOf: Self.framesURL.appendingPathComponent(MittyResources.manifestFile))
+        let json = try #require(try JSONSerialization.jsonObject(with: data) as? [String: [String: Any]])
+        for (name, info) in json {
+            #expect(info["facesRight"] is Bool, "\(name): facesRight")
+            #expect((info["pose"] as? String).flatMap(AnimPose.init) != nil, "\(name): pose")
+            #expect((info["kind"] as? String).flatMap(AnimKind.init) != nil, "\(name): kind")
+        }
+        let lib = TestSupport.library
+        #expect(!lib["sleep"].facesRight && lib.anims.values.filter { !$0.facesRight }.count == 1)
+        #expect(lib["walk"].kind == .gait && lib["run"].kind == .gait)
+        #expect(Set(lib.anims.values.filter(\.blendsOut).map(\.name)) == ["bellyroll", "carry"])
+        #expect(lib["sit"].pose(atFrame: Moves.sitSideFrame) == .sideSitting)
+        #expect(lib["sleep"].pose(atFrame: 0) == .lying)
+    }
+
+    /// The rule `Cat.play` used before the manifest had poses.
+    static func oldSideSitting(_ anim: String, last: Int) -> Bool {
+        switch anim {
+        case "groom", "yawn", "tailflick", "play", "bellyroll", "carry": true
+        case "sit": last == Moves.sitSideFrame
+        default: false
+        }
+    }
+
+    @Test("for every move, the manifest's pose says he sits side-on exactly when the old name rule did")
+    func sameSideSitting() {
+        let lib = TestSupport.library
+        for (name, move) in Moves.all {
+            let last = move.frames.last ?? 0
+            #expect((lib[move.anim].pose(atFrame: last) == .sideSitting) == Self.oldSideSitting(move.anim, last: last), "\(name)")
+        }
+        for name in Moves.playedByName {
+            let anim = lib[name]
+            #expect((anim.pose(atFrame: anim.frames.count - 1) == .sideSitting) == Self.oldSideSitting(name, last: anim.frames.count - 1), "\(name)")
+        }
+    }
 }
