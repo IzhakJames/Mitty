@@ -26,16 +26,21 @@ extension Cat {
     /// `stopShort` points before `tx`. Returns true once he's there (within 0.5 pt).
     @discardableResult
     func stepGait(toward tx: CGFloat, cruise: CGFloat, gait name: String, dt: Double, stopShort: CGFloat = 0) -> Bool {
-        showGait(name)
         let dx = tx - x
         let dist = max(0, abs(dx) - stopShort)
+        let d = CGFloat(dt)
+        let accel = cruise / Cat.gaitEase
+        // going the other way: slow down, look round, turn (see `stepTurn`)
+        if turning == nil && dist >= 0.5 && (dx > 0) != facingRight { turning = .braking }
+        if turning != nil {
+            stepTurn(wantRight: dx > 0, brake: 2 * accel, gait: name, dt: dt)
+            return false
+        }
+        showGait(name)
         if dist < 0.5 {
             gaitSpeed = 0
             return true
         }
-        facingRight = dx > 0
-        let d = CGFloat(dt)
-        let accel = cruise / Cat.gaitEase
         let want = min(cruise, (2 * accel * dist).squareRoot())    // what still lets him stop in time
         if gaitSpeed < want {
             gaitSpeed = min(want, gaitSpeed + accel * d)
@@ -52,5 +57,50 @@ extension Cat {
             return true
         }
         return false
+    }
+
+    // MARK: turning round
+    //
+    // He doesn't flip on the spot: he slows to a stop, looks round over his shoulder (sit frames
+    // 0 → 1, standing with his head turned toward you), flips while he faces you, turns the rest
+    // of the way (1 → 0) and sets off again from a standstill.
+
+    enum TurnPhase { case braking, looking, turned }
+
+    /// Seconds for each half of the turn (0 → 1, then 1 → 0).
+    static let turnFrames: [Double] = [0.07, 0.12]
+
+    func stepTurn(wantRight: Bool, brake: CGFloat, gait name: String, dt: Double) {
+        switch turning {
+        case .braking:
+            if wantRight == facingRight {                 // changed his mind: carry on
+                turning = nil
+                return
+            }
+            if gaitSpeed > 0 {
+                showGait(name)
+                gaitSpeed = max(0, gaitSpeed - brake * CGFloat(dt))
+                let step = gaitSpeed * CGFloat(dt)
+                x += facingRight ? step : -step
+                let stride = lib[name].stride * sc
+                player.update(stride > 0 ? Double(step / stride) : dt / 0.1)
+                return
+            }
+            play(Moves.turnLook, durs: Cat.turnFrames, loop: false)
+            turning = .looking
+        case .looking:
+            player.update(dt)
+            guard player.finished else { return }
+            facingRight = wantRight                       // he's looking at you: flip now
+            play(Moves.turnAway, durs: Cat.turnFrames.reversed(), loop: false)
+            turning = .turned
+        case .turned:
+            player.update(dt)
+            guard player.finished else { return }
+            turning = nil
+            showGait(name)
+        case nil:
+            break
+        }
     }
 }

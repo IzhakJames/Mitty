@@ -41,6 +41,10 @@ public enum Moves {
     public static let sitSideToFront = Move("sit", [3, 4])
     public static let sitFrontToStand = Move("sit", [4, 3, 2, 1, 0])
     public static let sitSideToStand = Move("sit", [3, 2, 1, 0])
+    /// Turning round while standing: looks over his shoulder toward you (sit index 1) and
+    /// flips there, then turns the rest of the way. See `Cat.stepTurn`.
+    public static let turnLook = Move("sit", [0, 1])
+    public static let turnAway = Move("sit", [1, 0])
 
     // MARK: expansion pack 1
     public static let tailFlick = Move("tailflick", [0, 1, 2, 3, 2, 1])
@@ -97,6 +101,7 @@ public enum Moves {
         "sitStandToFront": sitStandToFront, "sitStandToSide": sitStandToSide,
         "sitFrontToSide": sitFrontToSide, "sitSideToFront": sitSideToFront,
         "sitFrontToStand": sitFrontToStand, "sitSideToStand": sitSideToStand,
+        "turnLook": turnLook, "turnAway": turnAway,
         "tailFlick": tailFlick, "groomStart": groomStart, "groomWipe": groomWipe, "groomEnd": groomEnd,
         "yawn": yawn,
         "bellyRollDown": bellyRollDown, "bellyRollLook": bellyRollLook, "bellyRollPaws": bellyRollPaws,

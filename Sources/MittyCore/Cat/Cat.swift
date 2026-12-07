@@ -49,6 +49,8 @@ public final class Cat {
     var gaitSpeed: CGFloat = 0
     /// The speed his next walk or run starts at (a hard throw lands him running).
     var nextGaitSpeed: CGFloat = 0
+    /// Where he is in turning round while walking or running, if he is (`stepTurn`).
+    var turning: TurnPhase?
     var arrive: (() -> Void)?
     var stateUntil: Double = 0
     var supportID = 0
@@ -488,7 +490,7 @@ public final class Cat {
         }
 
         if state != .air && state != .dragged { x = clampX(x) }
-        if state != .move && state != .chase { gaitSpeed = 0 }      // stopped
+        if state != .move && state != .chase { gaitSpeed = 0; turning = nil }     // stopped
         checkSupport()
         updatePetting(dt)
         maybeStartChase(dt)

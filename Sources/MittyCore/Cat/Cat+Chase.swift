@@ -29,7 +29,7 @@ extension Cat {
         let tx = clampX(mouse.x)
         let dx = tx - x
         let dy = mouse.y - y
-        if abs(dx) > 22 * sc {
+        if abs(dx) > 22 * sc || turning != nil {
             // runs when the cursor is far, eases down to a walk as he closes in
             let run = abs(dx) > 150 * sc || (player.name == "run" && gaitSpeed > chaseWalkSpeed)
             let arrived = stepGait(toward: tx, cruise: run ? chaseRunSpeed : chaseWalkSpeed,

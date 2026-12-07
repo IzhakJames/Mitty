@@ -57,3 +57,68 @@ struct GaitTests {
         #expect(abs(rig.cat.x - 310) < 0.5)
     }
 }
+
+/// Turning round: never a flip mid-stride.
+@MainActor
+struct TurnTests {
+    /// Checks every tick that he only changes direction while looking at you (sit index 1).
+    @MainActor final class FlipWatch {
+        let rig: Rig
+        var last: Bool
+        var flips = 0
+        init(_ rig: Rig) { self.rig = rig; last = rig.cat.facingRight }
+        func check() {
+            let c = rig.cat
+            guard c.facingRight != last else { return }
+            last = c.facingRight
+            guard c.state == .move || c.state == .chase else { return }
+            #expect(c.player.name == "sit" && c.player.seq[c.player.pos] == 1, "flipped on \(c.player.name)")
+            flips += 1
+        }
+    }
+
+    @Test(arguments: [false, true])
+    func turnsWhileMoving(run: Bool) {
+        let rig = Rig()
+        rig.park(at: CGPoint(x: 400, y: 70))
+        rig.cat.facingRight = true
+        rig.cat.goTo(1100, run: run)
+        rig.run(1.0)
+        #expect(rig.cat.state == .move && rig.cat.gaitSpeed > 0)
+        let x0 = rig.cat.x
+        rig.cat.moveTarget = 200                       // changes his mind mid-stride
+        let w = FlipWatch(rig)
+        var maxX = x0
+        _ = rig.run(until: { rig.cat.state == .idle }, limit: 30) {
+            w.check()
+            if rig.cat.state == .move { maxX = max(maxX, rig.cat.x) }
+        }
+        #expect(abs(rig.cat.x - 200) < 0.5)
+        #expect(w.flips == 1)
+        #expect(maxX > x0 + 2, "slid to a stop rather than stopping dead")
+    }
+
+    @Test func turnsBeforeSettingOff() {
+        let rig = Rig()
+        rig.park(at: CGPoint(x: 800, y: 70))
+        rig.cat.facingRight = true
+        let w = FlipWatch(rig)
+        rig.cat.goTo(300, run: false)
+        _ = rig.run(until: { rig.cat.state == .idle }, limit: 30, check: w.check)
+        #expect(abs(rig.cat.x - 300) < 0.5)
+        #expect(w.flips == 1)
+    }
+
+    @Test func chaseTurnsToo() {
+        let rig = Rig(mouse: CGPoint(x: 1200, y: 500))
+        rig.park(at: CGPoint(x: 600, y: 70))
+        rig.cat.facingRight = true
+        rig.cat.startChase(duration: 20)
+        let w = FlipWatch(rig)
+        rig.run(1.0, check: w.check)
+        rig.mouse = CGPoint(x: 100, y: 500)             // cursor goes the other way
+        rig.run(3.0, check: w.check)
+        #expect(w.flips >= 1)
+        #expect(rig.cat.x < 600)
+    }
+}
