@@ -30,6 +30,13 @@ Works on any layout, grid or not: the sheet only needs a transparent background.
 5. Grab point (`grab`, for animations with `hang` frames): where the cursor holds him,
    written to the manifest as [x from the anchor, y above the ground line]: his body
    reference, `below_head` of the way down from the top of his head.
+
+Grid sheets (a spec with `grid`, e.g. tools/sheets/expansion1.json) use the older method
+expansion 1 was cut with, kept so its frames stay pixel-identical: one animation per row of
+evenly spaced cells; sprites found by dilating the solid pixels (alpha > 200, 3 px);
+each row cropped to the union of its frames relative to their cells (so the grid registers
+them) and scaled as a whole so the `scale_row`'s median height is REF_SIT_HEIGHT; the anchor
+is `anchor_offset` (sheet px from the cell's left edge).
 """
 import json, os, sys
 import numpy as np
@@ -95,12 +102,76 @@ def segment(img, n):
     return out, len(rows), nearby
 
 
+REF_SIT_HEIGHT = 85  # seated height in the walk/sit rows (sit_5.png), for grid sheets
+
+
+def extract_grid(spec, src, frames_dir):
+    """The grid method (see the module notes)."""
+    cols, nrows = spec["grid"]["columns"], spec["grid"]["rows"]
+    img = np.array(Image.open(src).convert("RGBA"))
+    H, W = img.shape[:2]
+    mask = img[..., 3].astype(int) > 200
+    lab, _ = nd.label(nd.binary_dilation(mask, iterations=3))
+    objs = [(i + 1, sl) for i, sl in enumerate(nd.find_objects(lab))
+            if sl is not None and (sl[0].stop - sl[0].start) * (sl[1].stop - sl[1].start) > 2000]
+    cell_w, row_h = W / cols, H / nrows
+
+    def frames_in_row(r):
+        out = [(i, sl) for i, sl in objs if r * row_h <= (sl[0].start + sl[0].stop) / 2 < (r + 1) * row_h]
+        return sorted(out, key=lambda t: t[1][1].start)
+
+    rows = spec["rows"]
+    ref = [r for r in rows if r.get("scale_row")]
+    if len(ref) != 1:
+        fail("a grid spec needs exactly one row with \"scale_row\": true")
+    heights = [sl[0].stop - sl[0].start for _, sl in frames_in_row(ref[0]["row"])]
+    scale = REF_SIT_HEIGHT / float(np.median(heights))
+    print(f"{spec['source']}: grid {cols} x {nrows}, scale {scale:.3f} (from {ref[0]['name']})")
+
+    manifest_path = os.path.join(frames_dir, "manifest.json")
+    manifest = json.load(open(manifest_path))
+    for row in rows:
+        name, r = row["name"], row["row"]
+        frames = frames_in_row(r)
+        if len(frames) != cols:
+            fail(f"{name}: found {len(frames)} sprites in row {r}, expected {cols}")
+        ground = max(sl[0].stop for _, sl in frames)
+        top = min(sl[0].start for _, sl in frames)
+        lefts = [sl[1].start - c * cell_w for c, (_, sl) in enumerate(frames)]
+        rights = [sl[1].stop - c * cell_w for c, (_, sl) in enumerate(frames)]
+        x0, x1 = int(np.floor(min(lefts))), int(np.ceil(max(rights)))
+        big_w, big_h = x1 - x0, ground - top
+        out_w = int(round(big_w * scale)) + PAD * 2
+        out_h = int(round(big_h * scale)) + PAD * 2
+        files = []
+        for c, (cid, sl) in enumerate(frames):
+            cx0 = int(round(c * cell_w)) + x0
+            crop = img[top:ground, cx0:cx0 + big_w].copy()
+            keep = lab[top:ground, cx0:cx0 + big_w] == cid
+            a = crop[..., 3].astype(int)
+            a[~keep] = 0
+            a[a < 40] = 0
+            crop[..., 3] = a.astype(np.uint8)
+            small = Image.fromarray(crop).resize((out_w - PAD * 2, out_h - PAD * 2), Image.LANCZOS)
+            canvas = Image.new("RGBA", (out_w, out_h), (0, 0, 0, 0))
+            canvas.paste(small, (PAD, PAD))
+            fn = f"{name}_{c + 1}.png"
+            canvas.save(os.path.join(frames_dir, fn))
+            files.append(fn)
+        anchor = PAD + (row["anchor_offset"] - x0) * scale
+        manifest[name] = dict(frames=files, width=out_w, height=out_h, anchor=round(anchor, 2))
+        print(f"  {name}: {out_w} x {out_h}, anchor {anchor:.1f}")
+    json.dump(manifest, open(manifest_path, "w"), indent=1)
+
+
 def main():
     spec_path = sys.argv[1]
     frames_dir = sys.argv[2] if len(sys.argv) > 2 else os.path.join(
         os.path.dirname(os.path.abspath(__file__)), "..", "Resources", "frames")
     spec = json.load(open(spec_path))
     src = os.path.join(os.path.dirname(spec_path), spec["source"])
+    if "grid" in spec:
+        return extract_grid(spec, src, frames_dir)
     img = np.array(Image.open(src).convert("RGBA"))
     H0, W0 = img.shape[:2]
     s = float(spec["scale"])

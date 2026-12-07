@@ -1,6 +1,6 @@
 """Extract Mitty animation frames from the sprite sheet into individual PNGs.
 
-Usage: extract.py SHEET.png FRAMES_DIR   (then re-run extract_expansion.py, see CLAUDE.md)
+Usage: extract.py SHEET.png FRAMES_DIR   (it rewrites manifest.json: use tools/extract_all.sh)
 
 Each animation gets a shared canvas size; frames are bottom-aligned (feet on the
 ground). Horizontally, frames are placed by one of two rules:

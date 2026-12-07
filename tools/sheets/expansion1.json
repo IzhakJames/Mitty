@@ -1,0 +1,10 @@
+{
+  "comment": "Expansion 1: a 4 x 4 grid, one animation per row, 4 frames each. Row 0 (an old belly roll) is no longer used: bellyroll.json replaced it. Cut with the grid method so the frames stay as they were; P2.5 replaces this art.",
+  "source": "expansion1.png",
+  "grid": {"columns": 4, "rows": 4},
+  "rows": [
+    {"name": "groom", "row": 1, "anchor_offset": 195},
+    {"name": "yawn", "row": 2, "anchor_offset": 195},
+    {"name": "tailflick", "row": 3, "anchor_offset": 215, "scale_row": true}
+  ]
+}
