@@ -13,6 +13,7 @@ final class SpriteImages {
     }
 
     func image(_ frame: Frame, of anim: Anim) -> NSImage {
-        images[anim.name]![frame.index]
+        if let list = images[anim.name], list.indices.contains(frame.index) { return list[frame.index] }
+        return NSImage(cgImage: frame.image, size: NSSize(width: frame.image.width, height: frame.image.height))
     }
 }

@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import MittyCore
 
@@ -28,6 +29,22 @@ struct ChoreographyTests {
         #expect(Moves.sitFrontToStand.frames == Moves.sitStandToFront.frames.reversed())
         #expect(Moves.sitSideToStand.frames == Moves.sitStandToSide.frames.reversed())
         #expect(Moves.sitSideToFront.frames == Moves.sitFrontToSide.frames.reversed())
+    }
+
+    @Test("the real sprites have no problems; a library missing animations reports each one")
+    func problems() throws {
+        #expect(Moves.problems(in: TestSupport.library) == [])
+        let dir = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("mitty-test-\(UUID())")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        try FileManager.default.copyItem(at: TestSupport.framesURL.appendingPathComponent("idle_1.png"),
+                                         to: dir.appendingPathComponent("a.png"))
+        try Data(#"{"idle": {"frames": ["a.png"], "width": 99, "height": 95}, "sit": {"frames": ["a.png"], "width": 99, "height": 95}}"#.utf8)
+            .write(to: dir.appendingPathComponent(MittyResources.manifestFile))
+        let found = Moves.problems(in: try SpriteLibrary(framesURL: dir))
+        #expect(found.contains("The animation “walk” is missing from the manifest."))
+        #expect(found.contains { $0.hasPrefix("Move “sitFrontToSide” uses frame") })
+        #expect(!found.contains { $0.contains("“idleRest”") })   // idle frame 1 exists
     }
 
     @Test("the table lists every move")

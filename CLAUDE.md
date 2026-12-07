@@ -42,7 +42,10 @@ cursor, naps, grooms, and reacts to clicks, petting and dragging.
   petted, belly trap), `Cat+Carry` (press and drag: pickup, hanging from the cursor with a pendulum
   `tilt`, turning to face the way he's moved, thrown with momentum, landing on contact, and
   scampering on after a hard throw),
-  `Cat+Chase`, `Cat+Decisions`, `Cat+Interaction` (clicks, hit-test), `Cat+Particles`. Only what the app uses is `public`; the rest is internal to the core (tests see
+  `Cat+Chase`, `Cat+Decisions`, `Cat+Interaction` (clicks, hit-test), `Cat+Particles`,
+  `Cat+Watchdog` (after each tick: summons him if lost off every screen or below the floor for
+  2 s, or his position isn't a number; settles him if one state lasts 2 min with no new plan;
+  `recoveries` lists what it did). `tick` ignores NaN/≤0 `dt` and caps it at 1 s. Only what the app uses is `public`; the rest is internal to the core (tests see
   it via `@testable import`).
 - `Cat/Choreography.swift`: every frame sequence he plays, by name (`Moves.sitFrontToSide`,
   `Moves.jumpLanding`…). Add new sequences there (and to `Moves.all`), not inline: a test checks
@@ -52,7 +55,11 @@ cursor, naps, grooms, and reacts to clicks, petting and dragging.
 - `Cat` never reads globals: time comes from a `Clock`, randomness from a `RandomSource` (always
   pass `using: &rng` to `random`), the cursor from `CatInput`, the desktop from its `World`, and
   particles name their colour (`ParticleColor`). This keeps him runnable and repeatable in tests.
-- `Sources/MittyCore/Support/`: `Clock` / `ManualClock`, `RandomSource` (`.system()`, `.seeded(_:)`).
+- `Sources/MittyCore/Support/`: `Clock` / `ManualClock`, `RandomSource` (`.system()`, `.seeded(_:)`),
+  `Log` (`os.Logger`, subsystem `com.izhak.mitty`, categories `cat` and `app`).
+- `SpriteLibrary` is strict: any bad entry or frame file throws a `LoadError` naming it (the app
+  shows it and quits). `Moves.problems(in:)` checks moves against the frames at launch.
+- `SimulationTests` has the fuzz run (24 simulated hours, about 7 s) and the display-unplug test.
 - `Sources/Mitty/`: the app (AppKit), one folder per area:
   - `World/SystemWorldSource.swift`: copies `NSScreen` and `CGWindowListCopyWindowInfo` into the
     core's `ScreenInfo` / `WindowInfo`, unfiltered.

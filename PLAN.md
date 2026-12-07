@@ -118,6 +118,13 @@ The test suite is described in §6. In this task: Player, manifest, surface buil
   *Open question Q6.*
 - **Acceptance:** fuzz test (§6) runs 24 simulated hours with random input and no traps;
   unplugging a display doesn't lose him.
+- **Status (2026-12-07): done.** The loader is strict (`SpriteLibrary.LoadError` names the file
+  and field; the app shows it and quits); `Moves.problems(in:)` checks every move and
+  by-name animation at launch (reported, not fatal); `tick` ignores NaN/≤0 steps and caps them at
+  1 s; `Cat+Watchdog` summons him if his position isn't a number or he's off every display or
+  below the floor for 2 s, and settles him if one state lasts 2 min without a new plan; `Log`
+  (`os.Logger`, subsystem `com.izhak.mitty`). Fuzz: 24 h + 2 × 6 h simulated, no rescues needed,
+  never off screen for more than 0.05 s. KeepAlive relaunch (Q6) skipped: nothing crashes yet.
 
 ### P1.7 Code signing (S)
 - Today: ad-hoc (`codesign -s -`). Every build gets a new identity, so Login Items and any

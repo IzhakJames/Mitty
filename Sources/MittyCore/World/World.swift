@@ -12,6 +12,8 @@ public final class World {
     public private(set) var ceiling: CGFloat = 900
     public private(set) var screenFrame: CGRect = .zero
     public private(set) var dockAtBottom = false
+    /// Every display, as of the last refresh.
+    public private(set) var screens: [ScreenInfo] = []
 
     private let source: WorldSource
     private let ownPID: Int32
@@ -33,6 +35,7 @@ public final class World {
     /// Re-reads the screen around `p` and the windows on it. Does nothing if there's no screen.
     public func refresh(around p: CGPoint, catHeight: CGFloat) {
         let screens = source.screens
+        self.screens = screens
         guard let screen = World.screen(containing: p, screens: screens, main: source.mainScreen) else { return }
         let f = screen.frame
         let vf = screen.visibleFrame
@@ -45,6 +48,11 @@ public final class World {
         surfaces = World.surfaces(windows: source.windows(), primaryHeight: screens.first?.frame.height ?? 0,
                                   floorY: floorY, minX: minX, maxX: maxX, ceiling: ceiling,
                                   catHeight: catHeight, ownPID: ownPID)
+    }
+
+    /// Whether `p` is on (or within `slack` pt of) any display. True when no display is known.
+    public func isOnAnyScreen(_ p: CGPoint, slack: CGFloat = 0) -> Bool {
+        screens.isEmpty || screens.contains { $0.frame.insetBy(dx: -slack, dy: -slack).contains(p) }
     }
 
     /// The walkable top edges of `windows` (front to back).
@@ -109,7 +117,7 @@ public final class World {
     public func landing(x: CGFloat, fromY: CGFloat, toY: CGFloat) -> Surface? {
         var best: Surface? = nil
         for s in surfaces where x >= s.minX && x <= s.maxX && s.y <= fromY + 0.5 && s.y >= toY {
-            if best == nil || s.y > best!.y { best = s }
+            if s.y > (best?.y ?? -.infinity) { best = s }
         }
         if best == nil && toY <= floorY {
             best = Surface(id: 0, minX: minX, maxX: maxX, y: floorY)

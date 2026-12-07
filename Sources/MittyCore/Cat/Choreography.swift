@@ -106,3 +106,25 @@ public enum Moves {
         "carryTouchDown": carryTouchDown,
     ]
 }
+
+extension Moves {
+    /// Animations he plays by name rather than through a `Move` (gaits, sleep, stretch, play).
+    public static let playedByName = ["walk", "run", "sleep", "stretch", "play"]
+
+    /// What in `lib` doesn't fit the moves: a missing animation, or a frame index past its end
+    /// (`Player` would silently skip it). Empty when all is well. He still runs with problems,
+    /// falling back to `idle`, so the app reports them rather than quitting.
+    public static func problems(in lib: SpriteLibrary) -> [String] {
+        var out: [String] = []
+        var missing = Set<String>()
+        for name in playedByName where lib.anims[name] == nil { missing.insert(name) }
+        for (name, move) in all.sorted(by: { $0.key < $1.key }) {
+            guard let anim = lib.anims[move.anim] else { missing.insert(move.anim); continue }
+            let bad = move.frames.filter { $0 < 0 || $0 >= anim.frames.count }
+            if !bad.isEmpty {
+                out.append("Move “\(name)” uses frame \(bad.map { String($0 + 1) }.joined(separator: ", ")) of “\(move.anim)”, which has \(anim.frames.count).")
+            }
+        }
+        return missing.sorted().map { "The animation “\($0)” is missing from the manifest." } + out
+    }
+}

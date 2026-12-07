@@ -35,7 +35,7 @@ extension Cat {
             guard a <= b else { continue }
             let tx = min(max(x, a), b)
             guard (tx > x) == right else { continue }      // he'd face the other way on arrival
-            if best == nil || abs(tx - x) < abs(best!.x - x) { best = (tx, right) }
+            if abs(tx - x) < abs((best?.x ?? .infinity) - x) { best = (tx, right) }
         }
         return best
     }

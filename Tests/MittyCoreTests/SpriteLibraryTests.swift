@@ -71,35 +71,46 @@ struct SpriteLibraryTests {
         #expect(idle.facesRight)
     }
 
-    @Test("a grab point is read as [x, y]; anything else is ignored")
+    @Test("a grab point is read as [x, y]")
     func grabPoint() throws {
-        let dir = try folder("""
-            {"idle": {"frames": ["a.png"], "width": 99, "height": 95, "grab": [31.1, 81.4]},
-             "carry": {"frames": ["a.png"], "width": 99, "height": 95, "grab": [1]},
-             "walk": {"frames": ["a.png"], "width": 99, "height": 95, "grab": "chest"}}
-            """)
+        let dir = try folder(#"{"idle": {"frames": ["a.png"], "width": 99, "height": 95, "grab": [31.1, 81.4]}}"#)
         defer { try? FileManager.default.removeItem(at: dir) }
-        let lib = try SpriteLibrary(framesURL: dir)
-        #expect(lib["idle"].grab == CGPoint(x: 31.1, y: 81.4))
-        #expect(lib["carry"].grab == nil)
-        #expect(lib["walk"].grab == nil)
+        #expect(try SpriteLibrary(framesURL: dir)["idle"].grab == CGPoint(x: 31.1, y: 81.4))
     }
 
-    // Today a missing frame file is skipped without a word; P1.6 turns this into a clear error.
-    @Test("missing frame files are skipped, and an animation with none left is dropped")
-    func missingFrames() throws {
-        let dir = try folder("""
-            {"idle": {"frames": ["a.png", "gone.png", "b.png"], "width": 99, "height": 95},
-             "walk": {"frames": ["gone.png"], "width": 99, "height": 95},
-             "run": {"width": 99, "height": 95, "frames": ["a.png"], "anchor": "x"},
-             "sit": {"frames": ["a.png"]}}
-            """)
+    typealias E = SpriteLibrary.LoadError
+    static let broken: [(String, E)] = [
+        ("[1, 2]", .invalidManifest("not a JSON object")),
+        ("{\"idle\": ", .invalidManifest("not JSON")),
+        (#"{"idle": {"frames": ["a.png", "gone.png"], "width": 99, "height": 95}}"#, .missingFrame(anim: "idle", file: "gone.png")),
+        (#"{"idle": {"frames": ["a.png"], "width": 99, "height": 95}, "walk": {"frames": ["b.png", "manifest.json"], "width": 99, "height": 95}}"#,
+         .missingFrame(anim: "walk", file: "manifest.json")),
+        (#"{"idle": {"frames": ["a.png"], "width": 100, "height": 95}}"#, .wrongSize(file: "a.png", expected: "100 × 95", actual: "99 × 95")),
+        (#"{"idle": {"frames": [], "width": 99, "height": 95}}"#, .noFrames(anim: "idle")),
+        (#"{"idle": {"frames": "a.png", "width": 99, "height": 95}}"#, .badField(anim: "idle", field: "frames")),
+        (#"{"idle": {"frames": ["a.png"], "height": 95}}"#, .badField(anim: "idle", field: "width")),
+        (#"{"idle": {"frames": ["a.png"], "width": 99, "height": -95}}"#, .badField(anim: "idle", field: "height")),
+        (#"{"idle": {"frames": ["a.png"], "width": 99, "height": 95, "anchor": "x"}}"#, .badField(anim: "idle", field: "anchor")),
+        (#"{"idle": {"frames": ["a.png"], "width": 99, "height": 95, "anchor": 120}}"#, .anchorOutside(anim: "idle")),
+        (#"{"idle": {"frames": ["a.png"], "width": 99, "height": 95, "stride": true}}"#, .badField(anim: "idle", field: "stride")),
+        (#"{"idle": {"frames": ["a.png"], "width": 99, "height": 95, "grab": [1]}}"#, .badField(anim: "idle", field: "grab")),
+        (#"{"idle": {"frames": ["a.png"], "width": 99, "height": 95}, "sit": 3}"#, .badField(anim: "sit", field: "entry")),
+    ]
+
+    @Test("a broken manifest or frame is an error naming what to fix", arguments: broken.indices)
+    func strict(i: Int) throws {
+        let (manifest, expected) = Self.broken[i]
+        let dir = try folder(manifest)
         defer { try? FileManager.default.removeItem(at: dir) }
-        let lib = try SpriteLibrary(framesURL: dir)
-        #expect(lib["idle"].frames.map(\.index) == [0, 1])
-        #expect(lib.anims["walk"] == nil)
-        #expect(lib.anims["run"]?.anchorX == 49.5)         // an anchor that isn't a number: the middle
-        #expect(lib.anims["sit"] == nil)                   // no size
+        #expect(throws: expected) { try SpriteLibrary(framesURL: dir) }
+        #expect(!expected.description.isEmpty)
+    }
+
+    @Test("error messages name the file")
+    func messages() {
+        #expect(E.missingFrame(anim: "walk", file: "walk_3.png").description.contains("walk_3.png"))
+        #expect(E.wrongSize(file: "a.png", expected: "1 × 1", actual: "2 × 2").description.contains("a.png"))
+        #expect(E.badField(anim: "run", field: "stride").description.contains("manifest.json"))
     }
 
     // The app used to hit-test with NSBitmapImageRep.colorAt(...).alphaComponent > 0.25 and draw

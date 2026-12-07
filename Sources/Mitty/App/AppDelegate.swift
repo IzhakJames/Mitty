@@ -22,13 +22,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     var loginItem: NSMenuItem?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        guard let url = SpriteLibrary.bundledFramesURL(), let lib = try? SpriteLibrary(framesURL: url) else {
+        let lib: SpriteLibrary
+        do {
+            guard let url = SpriteLibrary.bundledFramesURL() else {
+                throw SpriteLibrary.LoadError.invalidManifest("the app has no Resources folder")
+            }
+            lib = try SpriteLibrary(framesURL: url)
+        } catch {
+            Log.app.error("can't load sprites: \(String(describing: error), privacy: .public)")
             let alert = NSAlert()
-            alert.messageText = "Mitty couldn't find his sprites"
-            alert.informativeText = "Build the app with build.sh so the frames folder is bundled inside it."
+            alert.alertStyle = .critical
+            alert.messageText = "Mitty couldn't load his sprites"
+            alert.informativeText = "\(error)\n\nRebuild the app with build.sh, or put the file back in Resources/frames."
             alert.runModal()
             NSApp.terminate(nil)
             return
+        }
+        let problems = Moves.problems(in: lib)
+        if !problems.isEmpty {
+            for p in problems { Log.app.error("sprites: \(p, privacy: .public)") }
+            let alert = NSAlert()
+            alert.messageText = "Some of Mitty's animations don't match his sprites"
+            alert.informativeText = problems.prefix(6).joined(separator: "\n")
+                + (problems.count > 6 ? "\n…and \(problems.count - 6) more (see Console)." : "")
+                + "\n\nHe'll still run, sitting still in place of what's missing."
+            alert.runModal()
         }
         let scale = CGFloat((defaults.object(forKey: "scale") as? NSNumber)?.doubleValue ?? 0.85)
         cat = Cat(lib: lib, scale: scale, world: World(source: SystemWorldSource()), clock: SystemClock(),
@@ -94,5 +112,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         view.needsDisplay = true
     }
 
-    @objc private func screensChanged() { cat.refreshEnvironment() }
+    @objc private func screensChanged() {
+        Log.app.notice("displays changed: \(NSScreen.screens.count) now")
+        cat.refreshEnvironment()
+    }
 }

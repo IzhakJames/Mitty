@@ -29,7 +29,7 @@ public struct Player: Sendable {
 
     /// Advances by `dt` seconds, skipping as many frames as that covers.
     public mutating func update(_ dt: Double) {
-        guard !finished else { return }
+        guard !finished, dt.isFinite, dt > 0 else { return }
         t += dt
         while t >= durations[pos] {
             t -= durations[pos]

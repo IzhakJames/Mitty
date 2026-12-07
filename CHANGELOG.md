@@ -1,5 +1,21 @@
 # Changelog
 
+## Crash safety (P1.6, 2026-12-07)
+- A missing or broken sprite file now gets a clear message naming it (which file, which
+  animation, what's wrong: missing, wrong size, bad field, anchor outside), instead of him
+  quietly missing frames. Animations that don't match his moves are listed in an alert at launch,
+  and he keeps running.
+- Bad time steps (not a number, zero, negative) are ignored, and a long gap (the Mac waking)
+  counts as at most one second.
+- A watchdog brings him back if he's ever lost: off every display or below the Dock for 2 s, or a
+  position that isn't a number, and he drops in by the cursor. If he's somehow stuck doing one
+  thing for 2 minutes (not asleep, carried, or playing with you), he settles down again.
+- Unplugging the display he's on brings him over to the one that's left.
+- Logging: `log stream --predicate 'subsystem == "com.izhak.mitty"' --level debug`.
+- New tests: the loader's error cases, the watchdog, unplugging a display, and a fuzz run of
+  24 simulated hours of random clicks, drags, throws, petting, windows, display changes and
+  ragged time steps. 79 tests, about 11 s.
+
 ## Tests and physics (P1.5, 2026-12-07)
 - Jumps now land where he aims (within 2 pt; they used to miss by up to 25 pt, more at lower
   frame rates): each step of flight follows the exact arc, and he lands where the arc meets the

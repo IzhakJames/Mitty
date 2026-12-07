@@ -29,7 +29,12 @@ public final class Cat {
     var vy: CGFloat = 0
     var facingRight = true
     public internal(set) var pose: Pose = .standing
-    public internal(set) var state: CatState = .air
+    public internal(set) var state: CatState = .air {
+        didSet {
+            stateSince = activeTime          // any new plan counts as progress, even the same state
+            if state != oldValue { Log.cat.debug("state \(String(describing: oldValue)) → \(String(describing: self.state))") }
+        }
+    }
     public internal(set) var player: Player
     /// The previous frame fading out over `fadeTime`, during a crossfade.
     public internal(set) var fade: (frame: Frame, anim: Anim, flip: Bool, t: Double)?
@@ -61,6 +66,12 @@ public final class Cat {
     var happyUntil: Double = 0
     /// 0…1: goes up with gentle clicks and petting, fades over minutes; makes belly rolls likelier.
     var affection: Double = 0
+    // watchdog (Cat+Watchdog): seconds ticked (each step capped), when `state` was last set,
+    // how long he's been off every screen, and what it rescued him from (newest last)
+    var activeTime: Double = 0
+    var stateSince: Double = 0
+    var lostFor: Double = 0
+    var recoveries: [String] = []
     var sideSitting = false   // seated side-on (groom, yawn, tail flick…) vs facing you
     var lastFlip: Double = 0
 
@@ -269,6 +280,7 @@ public final class Cat {
     }
 
     private func updateMouse(_ dt: Double, to m: CGPoint) {
+        guard m.x.isFinite, m.y.isFinite else { return }
         let dx = m.x - mouse.x
         let dy = m.y - mouse.y
         let inst = sqrt(dx * dx + dy * dy) / CGFloat(max(dt, 0.001))
@@ -400,7 +412,11 @@ public final class Cat {
     }
 
     /// Advances him by `dt` seconds; `input` is what the user is doing right now.
-    public func tick(dt: Double, input: CatInput) {
+    public func tick(dt rawDT: Double, input: CatInput) {
+        // a bad clock reading does nothing; a long gap (the Mac waking) counts as one second
+        guard rawDT.isFinite, rawDT > 0 else { return }
+        let dt = min(rawDT, Cat.maxStep)
+        activeTime += dt
         let t = now
         updateMouse(dt, to: input.mouse)
         envTimer += dt
@@ -472,5 +488,6 @@ public final class Cat {
         updatePetting(dt)
         maybeStartChase()
         updateParticles(dt)
+        watchdog(dt, cursor: input.mouse)
     }
 }
