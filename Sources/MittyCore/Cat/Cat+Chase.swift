@@ -71,7 +71,7 @@ extension Cat {
 
     /// A fast cursor nearby may set him off: a 3 % chance per 1/60 s, whatever the tick rate.
     func maybeStartChase(_ dt: Double) {
-        guard !chasing, now > chaseCooldown, energy > 0.25, state == .idle || state == .move else { return }
+        guard !chasing, !lowPower, now > chaseCooldown, energy > 0.25, state == .idle || state == .move else { return }
         let dx = mouse.x - x
         let dy = mouse.y - (y + 40 * sc)
         let dist = sqrt(dx * dx + dy * dy)

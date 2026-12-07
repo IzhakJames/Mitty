@@ -8,12 +8,14 @@ final class FakeWorldSource: WorldSource {
     var screens: [ScreenInfo]
     var mainScreen: ScreenInfo?
     var windowList: [WindowInfo]
+    /// How many times the window list has been read (the costly call in the app).
+    var reads = 0
     init(screens: [ScreenInfo], main: ScreenInfo? = nil, windows: [WindowInfo] = []) {
         self.screens = screens
         self.mainScreen = main
         self.windowList = windows
     }
-    func windows() -> [WindowInfo] { windowList }
+    func windows() -> [WindowInfo] { reads += 1; return windowList }
 }
 
 /// A 1440 × 900 display with a 70 pt Dock at the bottom and a 25 pt menu bar.

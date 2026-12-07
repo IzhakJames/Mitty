@@ -373,8 +373,13 @@ Goal: Mitty behaves like a real cat with his own agenda: needs and moods drive w
   Finding: moving the panel window was the biggest cost, not drawing, so the panel now has
   600 pt of slack each side and moves only every 6–16 s. Particles are CA animations. Pacing:
   60 / 30 Hz display link or a timer for the next frame (≤ 0.5 s); a paced simulated hour
-  averages 8 ticks/s. Not done: steps 4–5 (pause on screen sleep, Low Power Mode, window-list
-  refresh, which is now most of the walking cost); the "on battery" and Energy Impact checks.
+  averages 8 ticks/s.
+- **Status (2026-12-07): steps 4–5 done.** Paused while the displays sleep, in another user's
+  session, or while the panel isn't visible; Low Power Mode: 30 Hz cap, fewer runs/chases/games,
+  more naps (battery-only throttling skipped: Low Power Mode covers it). Window list: 1 s, 5 s
+  asleep, before each decision, 0.1 s while a button is held and he's on a window. CPU now:
+  idle 0.1 %, walking 1.4 %, running 1.5 %, asleep 0.2 %. Left: checking on battery and
+  Activity Monitor's Energy Impact; pausing isn't covered by automated tests (AppKit side).
 - **Acceptance:**
   - < 1 % CPU asleep, < 3 % walking, < 6 % chasing, on battery
   - Activity Monitor's Energy Impact "Low"

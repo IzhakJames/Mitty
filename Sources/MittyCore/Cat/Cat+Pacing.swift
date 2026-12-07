@@ -31,6 +31,7 @@ extension Cat {
         }
         if isDragging || fade != nil || tilt != 0 { return .fast }
         if state == .move || contains(point: mouse) { return .smooth }
+        if mouseHeld && supportID != 0 { return .smooth }    // his window may be being dragged
         // calm: until his frame changes, his plan's time is up, or the next "z"
         var due = min(player.timeToNextFrame, Cat.maxCalmDelay)
         if [.idle, .hold, .sleep, .play].contains(state) { due = min(due, max(0, stateUntil - now)) }

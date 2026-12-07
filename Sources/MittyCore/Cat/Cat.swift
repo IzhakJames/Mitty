@@ -59,7 +59,7 @@ public final class Cat {
     private var nextHeart: Double = 0
     private var petAccum: Double = 0
     var clickTimes: [Double] = []
-    private var envTimer: Double = 0
+    var envTimer: Double = 0
     var lastInteraction: Double = 0
     var inBellyRoll = false
     /// Until when he shows his happy face on his back (being petted).
@@ -74,6 +74,11 @@ public final class Cat {
     var recoveries: [String] = []
     /// A behaviour held for measuring (`pin(_:)`), or nil for his own choices.
     public internal(set) var scenario: Scenario?
+    /// Low Power Mode: calmer (fewer runs, chases and games, more naps). The app also caps
+    /// ticking at 30 Hz then.
+    public var lowPower = false
+    /// From the last tick's input: a mouse button held anywhere.
+    var mouseHeld = false
     var particleSerial = 0
     var sideSitting = false   // seated side-on (groom, yawn, tail flick…) vs facing you
     var lastFlip: Double = 0
@@ -260,6 +265,17 @@ public final class Cat {
 
     // MARK: main update
 
+    /// How often he re-reads the windows (reading the list is the costliest thing he does):
+    /// 10 times a second while a button is held and he's on a window (it may be being dragged),
+    /// every 5 s asleep, else every second. He also re-reads before each decision.
+    func envRefreshInterval(mouseHeld: Bool) -> Double {
+        if mouseHeld && supportID != 0 { return 0.1 }
+        return state == .sleep ? 5 : 1
+    }
+
+    /// Whether he's standing on a window rather than the Dock.
+    public var onWindow: Bool { supportID != 0 }
+
     public func refreshEnvironment() {
         env.refresh(around: CGPoint(x: x, y: y + 5), catHeight: 95 * sc)
         if supportID != 0, state != .air, state != .dragged,
@@ -421,9 +437,10 @@ public final class Cat {
         let dt = min(rawDT, Cat.maxStep)
         activeTime += dt
         let t = now
+        mouseHeld = input.mouseHeld
         updateMouse(dt, to: input.mouse)
         envTimer += dt
-        if envTimer > 0.4 {
+        if envTimer >= envRefreshInterval(mouseHeld: input.mouseHeld) {
             envTimer = 0
             refreshEnvironment()
         }

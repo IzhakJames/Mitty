@@ -126,8 +126,10 @@ struct PhysicsTests {
         rig.park(at: CGPoint(x: 700, y: 300))
         try #require(cat.y == 300)
         for top: CGFloat in [340, 260, 300] {
+            // moved without the mouse (by its app): he catches up at the next read, ≤ 1 s
+            // (dragged windows are read 10 times a second: PacingTests.ridesDraggedWindow)
             rig.desktop.windowList = [window(1, x: 300, y: top - 200, w: 800, h: 200)]
-            rig.run(0.5)
+            rig.run(1.1)
             #expect(cat.y == top)
             #expect(cat.state == .idle)
         }

@@ -82,6 +82,13 @@ cursor, naps, grooms, and reacts to clicks, petting and dragging.
     timer for when his frame or plan is next due (at most 0.5 s). A global mouse-moved monitor
     wakes him when the cursor comes within `attentionRadius`. Menu commands call `nudge()`.
     Anything new that changes on screen between ticks needs a `pace` rule, or it'll stutter.
+  - Paused (no ticks at all) while the displays sleep, another user's session is active, or
+    the panel isn't visible (hidden or covered): `AppDelegate.pausedFor`. Low Power Mode sets
+    `cat.lowPower` (calmer choices, no chasing a fast cursor) and caps ticking at 30 Hz.
+  - The window list is read once a second (every 5 s asleep), before each decision, and 10
+    times a second while a mouse button is held and he's on a window (`CatInput.mouseHeld`,
+    `envRefreshInterval`), so he rides a dragged window. A window moved by its app (not
+    dragged) can leave him floating or sunk for up to a second.
   - Measuring: `tools/measure_cpu.sh [-s SECS] [idle walk run sleep]` launches him held in one
     behaviour (`-MittyScenario`, `Cat+Scenario`) and averages `top`. Debug options:
     `-MittySnapshotDir DIR` saves the panel's layers as PNGs every second (no Screen Recording

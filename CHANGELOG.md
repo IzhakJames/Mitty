@@ -1,5 +1,16 @@
 # Changelog
 
+## Battery (P4.4 steps 4–5, 2026-12-07)
+- Mitty stops completely while your displays are asleep, while you're switched to another user,
+  and while he's hidden.
+- In Low Power Mode he's calmer (fewer runs, chases and games, more naps) and updates at most
+  30 times a second.
+- He checks where your windows are once a second (every 5 s asleep) instead of every 0.4 s,
+  and right before deciding what to do. While you drag the window he's sitting on, he checks
+  10 times a second and rides along. A window moved by its app can leave him floating for up
+  to a second.
+- CPU now: sitting 0.1 %, walking 1.4 %, running 1.5 %, asleep 0.2 %.
+
 ## Performance (P4.4 steps 1–3, 2026-12-07)
 - Mitty uses far less CPU (measured on this Mac): sitting 4.4 → 0.2 %, walking 10.8 → 1.5 %,
   running 10.7 → 2.7 %, asleep 17.9 → 0.2 %.

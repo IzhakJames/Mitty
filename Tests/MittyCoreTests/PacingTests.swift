@@ -81,4 +81,61 @@ struct PacingTests {
         #expect(ticks < 100_000, "\(ticks) ticks")
         print("paced hour, seed \(seed): \(ticks) ticks (\(String(format: "%.1f", Double(ticks) / 3600)) per second), states \(seen.sorted())")
     }
+
+    @Test("the window list is read once a second, every 5 s asleep, and before each decision")
+    func windowReads() {
+        let rig = Rig()
+        let cat = rig.cat
+        rig.park(at: CGPoint(x: 700, y: 70))
+        cat.stateUntil = rig.clock.now + 120           // sit still, no decisions
+        rig.desktop.reads = 0
+        rig.run(30)
+        #expect((29...31).contains(rig.desktop.reads), "\(rig.desktop.reads) reads sitting")
+        cat.cancelPlans()
+        cat.state = .sleep
+        cat.stateUntil = rig.clock.now + 120
+        rig.desktop.reads = 0
+        rig.run(30)
+        #expect((5...7).contains(rig.desktop.reads), "\(rig.desktop.reads) reads asleep")
+        rig.desktop.reads = 0
+        cat.cancelPlans()
+        cat.decide()
+        #expect(rig.desktop.reads >= 1)
+    }
+
+    @Test("dragging the window he's on, he rides along within a tenth of a second")
+    func ridesDraggedWindow() throws {
+        let rig = Rig(windows: [shelf])
+        let cat = rig.cat
+        rig.park(at: CGPoint(x: 700, y: 300))
+        try #require(cat.onWindow && cat.y == 300)
+        cat.stateUntil = rig.clock.now + 120
+        var lag = 0.0
+        for step in 1...60 {                            // a second of dragging it up, 2 pt a tick
+            rig.desktop.windowList = [window(1, x: 300, y: 100 + CGFloat(step) * 2, w: 800, h: 200)]
+            rig.clock.advance(by: rig.dt)
+            cat.tick(dt: rig.dt, input: CatInput(mouse: rig.mouse, mouseHeld: true))
+            if cat.pace != .smooth && cat.pace != .fast { Issue.record("calm while his window may move: \(cat.pace)") }
+            lag = max(lag, 300 + CGFloat(step) * 2 - cat.y)
+        }
+        #expect(lag <= 0.1 * 60 * 2 + 2, "fell \(lag) pt behind the window")
+        #expect(cat.state != .air)
+    }
+
+    @Test("in Low Power Mode he runs and chases less, and naps more")
+    func lowPower() {
+        func runTime(_ low: Bool) -> (run: Double, sleep: Double) {
+            let rig = Rig(seed: 5, mouse: CGPoint(x: 1400, y: 870))
+            rig.cat.lowPower = low
+            var run = 0.0, sleep = 0.0
+            rig.run(2 * 3600) {
+                if rig.cat.state == .chase || rig.cat.state == .move && rig.cat.moveRun { run += rig.dt }
+                if rig.cat.state == .sleep { sleep += rig.dt }
+            }
+            return (run, sleep)
+        }
+        let normal = runTime(false), low = runTime(true)
+        #expect(low.run < normal.run * 0.6, "running: \(low.run) s vs \(normal.run) s")
+        #expect(low.sleep > normal.sleep, "asleep: \(low.sleep) s vs \(normal.sleep) s")
+    }
 }

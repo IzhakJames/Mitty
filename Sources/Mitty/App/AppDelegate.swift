@@ -18,6 +18,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var mouseMonitors: [Any] = []
     /// Ticks at 30 Hz or more until then: the cursor has been moving near him.
     private var attentiveUntil: Double = 0
+    /// Why he's not ticking at all right now (displays asleep, another user's session, his panel
+    /// hidden or fully covered); empty when he's running.
+    private var pausedFor: Set<String> = []
     private var lastTick = CACurrentMediaTime()
     private var lastIgnore = true
     let defaults = UserDefaults.standard
@@ -86,7 +89,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         link = l
         // the cursor moving near him wakes him (to be petted, chased, or clicked); no permission
         // needed for mouse moves
-        let near: (NSEvent) -> Void = { [weak self] _ in MainActor.assumeIsolated { self?.mouseMoved() } }
+        let near: (NSEvent) -> Void = { [weak self] e in
+            let dragging = e.type == .leftMouseDragged
+            MainActor.assumeIsolated { self?.mouseMoved(dragging: dragging) }
+        }
         if let g = NSEvent.addGlobalMonitorForEvents(matching: [.mouseMoved, .leftMouseDragged], handler: near) {
             mouseMonitors.append(g)
         }
@@ -108,6 +114,58 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         NotificationCenter.default.addObserver(self, selector: #selector(screensChanged),
                                                name: NSApplication.didChangeScreenParametersNotification, object: nil)
+        watchPowerAndVisibility()
+    }
+
+    // MARK: pausing and Low Power Mode
+
+    private func watchPowerAndVisibility() {
+        let ws = NSWorkspace.shared.notificationCenter
+        let pairs: [(NSNotification.Name, String, Bool)] = [
+            (NSWorkspace.screensDidSleepNotification, "displays asleep", true),
+            (NSWorkspace.screensDidWakeNotification, "displays asleep", false),
+            (NSWorkspace.sessionDidResignActiveNotification, "another user's session", true),
+            (NSWorkspace.sessionDidBecomeActiveNotification, "another user's session", false),
+        ]
+        for (name, reason, on) in pairs {
+            ws.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.pause(reason, on) }
+            }
+        }
+        NotificationCenter.default.addObserver(forName: NSWindow.didChangeOcclusionStateNotification, object: panel,
+                                               queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.pause("not visible", !self.panel.occlusionState.contains(.visible))
+            }
+        }
+        NotificationCenter.default.addObserver(forName: .NSProcessInfoPowerStateDidChange, object: nil,
+                                               queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.updateLowPower() }
+        }
+        updateLowPower()
+    }
+
+    private func updateLowPower() {
+        let on = ProcessInfo.processInfo.isLowPowerModeEnabled
+        guard on != cat.lowPower else { return }
+        cat.lowPower = on
+        Log.app.notice("Low Power Mode \(on ? "on: calmer, 30 Hz at most" : "off", privacy: .public)")
+        nudge()
+    }
+
+    private func pause(_ reason: String, _ on: Bool) {
+        let was = pausedFor.isEmpty
+        if on { pausedFor.insert(reason) } else { pausedFor.remove(reason) }
+        guard was != pausedFor.isEmpty else { return }
+        if pausedFor.isEmpty {
+            Log.app.notice("resuming (\(reason, privacy: .public) ended)")
+            lastTick = CACurrentMediaTime()       // no catching up on the time he was paused
+            nudge()
+        } else {
+            Log.app.notice("pausing: \(reason, privacy: .public)")
+            schedule()
+        }
     }
 
     /// Room the panel leaves on each side of him: he walks across it, and the panel (a
@@ -160,10 +218,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         tick()
     }
 
-    private func mouseMoved() {
-        guard let cat = cat, panel.isVisible else { return }
+    /// The cursor moved (or something is being dragged, `dragging`): wake him if it's near him,
+    /// or if he's on a window, which might be the thing being dragged.
+    private func mouseMoved(dragging: Bool) {
+        guard let cat = cat, panel.isVisible, pausedFor.isEmpty else { return }
         let m = NSEvent.mouseLocation
-        guard hypot(m.x - cat.x, m.y - (cat.y + 40 * cat.sc)) < cat.attentionRadius else { return }
+        let near = hypot(m.x - cat.x, m.y - (cat.y + 40 * cat.sc)) < cat.attentionRadius
+        guard near || dragging && cat.onWindow else { return }
         let wasCalm = link?.isPaused ?? true
         attentiveUntil = CACurrentMediaTime() + 0.6
         if wasCalm { tick() }
@@ -181,7 +242,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let interval = Log.perf.beginInterval("tick")
         defer { Log.perf.endInterval("tick", interval) }
         let m = NSEvent.mouseLocation
-        cat.tick(dt: dt, input: CatInput(mouse: m))
+        cat.tick(dt: dt, input: CatInput(mouse: m, mouseHeld: NSEvent.pressedMouseButtons != 0))
         positionPanel()
         let ignore = !cat.isDragging && (cat.clickThrough || cat.chasing || !cat.contains(point: m))
         if ignore != lastIgnore {
@@ -194,11 +255,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// Picks how he's ticked next: by the display link at 60 or 30 Hz, or by a timer when calm.
     private func schedule() {
         guard let link = link else { return }
+        guard pausedFor.isEmpty else {
+            link.isPaused = true
+            wakeTimer?.invalidate()
+            wakeTimer = nil
+            return
+        }
         var pace = panel.isVisible ? cat.pace : .calm(1)
         if case .calm = pace, CACurrentMediaTime() < attentiveUntil { pace = .smooth }
         switch pace {
         case .fast, .smooth:
-            let hz: Float = pace == .fast ? 60 : 30
+            let hz: Float = pace == .fast && !cat.lowPower ? 60 : 30
             if link.preferredFrameRateRange.preferred != hz {
                 link.preferredFrameRateRange = CAFrameRateRange(minimum: hz / 2, maximum: 60, preferred: hz)
             }
