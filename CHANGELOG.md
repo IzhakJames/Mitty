@@ -27,7 +27,7 @@
   - Let go and he falls with your throw's momentum, facing the way he flies (and turning if he
     bounces off the screen edge). His legs reach down as he falls, and he only plays the landing
     when he touches a surface, then sits. After a hard throw (480+ pt/s sideways at touchdown)
-    he scrambles up and scampers on the way he was flying instead, 100-330 pt depending on speed.
+    he scrambles up and scampers on the way he was flying instead, 150-500 pt depending on speed.
   - He can't be pushed down into the Dock while held. Chasing is paused while he's held.
 
 ### Changed

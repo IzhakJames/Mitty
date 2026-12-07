@@ -23,8 +23,8 @@ extension Cat {
     /// Thrown at least this fast sideways (pt/s when he touches down), he doesn't sit down
     /// but scampers on the way he was flying, `runOnFactor` s worth of that speed (clamped).
     static let runOnSpeed: CGFloat = 480
-    static let runOnFactor: CGFloat = 0.3
-    static let runOnDistance: ClosedRange<CGFloat> = 100...330
+    static let runOnFactor: CGFloat = 0.45
+    static let runOnDistance: ClosedRange<CGFloat> = 150...500
 
     /// Where the cursor holds him, relative to his position (points), as drawn now.
     public var tiltPivot: CGPoint { grabPoint(of: lib[Moves.carryLift.anim]) }
