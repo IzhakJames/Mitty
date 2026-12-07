@@ -62,7 +62,7 @@ extension Cat {
         y = max(env.floorY, min(mouse.y + 40 * sc, env.ceiling - 100 * sc))
         fade = nil
         supportID = 0
-        launch(vx: 0, vy: 250, then: nil)
+        launch(vx: 0, vy: 250, via: .appear, then: nil)
         spawnHearts(2)
     }
 }

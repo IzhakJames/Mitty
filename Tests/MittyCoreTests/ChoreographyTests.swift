@@ -53,3 +53,28 @@ struct ChoreographyTests {
         #expect(Moves.all.count == 36)
     }
 }
+
+/// Pose changes go through `PoseTransitions` (P2.6).
+@MainActor
+struct PoseTransitionTests {
+    @Test func tableRules() {
+        // crossfades only between lying and sitting
+        for (pair, vias) in PoseTransitions.allowed where vias.contains(.fade) {
+            #expect(Set([pair.from, pair.to]) == [.lying, .sitting])
+        }
+        #expect(PoseTransitions.problem(from: .standing, to: .sitting, via: .fade, showing: .sideSitting, fading: true) != nil)
+        #expect(PoseTransitions.problem(from: .standing, to: .sitting, via: .frames, showing: .standing, fading: false) != nil)
+        #expect(PoseTransitions.problem(from: .standing, to: .sitting, via: .frames, showing: .frontSitting, fading: false) == nil)
+        #expect(PoseTransitions.problem(from: .sitting, to: .lying, via: .fade, showing: .sideSitting, fading: false) != nil)
+        #expect(PoseTransitions.problem(from: .lying, to: .standing, via: .airborne, showing: .lying, fading: false) != nil)
+    }
+
+    @Test func aWrongChangeIsRecorded() {
+        let rig = Rig().settled()
+        rig.cat.play("walk", loop: true)
+        if rig.cat.pose == .sitting { rig.cat.setPose(.standing, via: .frames) }
+        #expect(rig.cat.poseViolations.isEmpty)
+        rig.cat.setPose(.sitting, via: .frames)      // still showing a walk frame
+        #expect(rig.cat.poseViolations.count == 1)
+    }
+}

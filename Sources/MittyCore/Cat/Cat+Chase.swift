@@ -8,7 +8,7 @@ extension Cat {
         cancelPlans()
         chaseUntil = now + duration
         spawn("!", color: .accent, size: 22)
-        if pose == .lying { startFade(); pose = .sitting }
+        if pose == .lying { startFade(); setPose(.sitting, via: .fade) }
         ensureStanding { [unowned self] in self.enterChase() }
     }
 

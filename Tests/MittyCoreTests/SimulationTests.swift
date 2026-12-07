@@ -170,6 +170,8 @@ struct SimulationTests {
         }
         #expect(worstLost <= Cat.lostLimit + 1, "off screen for \(worstLost) s")
         #expect(!cat.recoveries.contains { $0.contains("number") }, "\(cat.recoveries)")
-        print("fuzz seed \(seed): \(ticks) ticks, longest off screen \(String(format: "%.2f", worstLost)) s, rescues: \(cat.recoveries)")
+        #expect(cat.poseViolations.isEmpty, "\(cat.poseViolations)")
+        #expect(cat.poseChanges > 50)
+        print("fuzz seed \(seed): \(ticks) ticks, longest off screen \(String(format: "%.2f", worstLost)) s, rescues: \(cat.recoveries), pose changes: \(cat.poseChanges)")
     }
 }

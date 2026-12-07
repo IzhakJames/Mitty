@@ -135,12 +135,12 @@ extension Cat {
         }
     }
 
-    func launch(vx: CGFloat, vy: CGFloat, then: (() -> Void)?) {
+    func launch(vx: CGFloat, vy: CGFloat, via: PoseVia = .airborne, then: (() -> Void)?) {
         self.vx = vx
         self.vy = vy
         airThen = then
         state = .air
-        pose = .standing
+        setPose(.standing, via: via)
         play(vy > 0 ? Moves.jumpRising : Moves.jumpFalling, loop: true)
     }
 
@@ -152,7 +152,7 @@ extension Cat {
         vx = v
         vy = 0
         state = .air
-        pose = .standing
+        setPose(.standing, via: .airborne)
         play(Moves.jumpFalling, loop: true)
     }
 
@@ -162,7 +162,7 @@ extension Cat {
             return
         }
         oneShot(Moves.jumpLanding, dur: 0.08) { [unowned self] in
-            self.pose = .standing
+            self.setPose(.standing, via: .frames)
             let then = self.airThen
             self.airThen = nil
             if let then = then {
@@ -201,7 +201,7 @@ extension Cat {
     private func lieDown() {
         ensureSitting { [unowned self] in
             self.startFade()
-            self.pose = .lying
+            self.setPose(.lying, via: .fade)
             self.state = .sleep
             self.stateUntil = self.scenario == .sleep ? .infinity : self.now + Double.random(in: 45...120, using: &rng)
             self.nextZ = self.now + 1.2
@@ -214,7 +214,7 @@ extension Cat {
         if startled {
             spawn("!", color: .accent, size: 22)
             startFade()
-            pose = .standing
+            setPose(.standing, via: .airborne)     // leaps up
             jump(toX: x, y: y, apex: 34 * sc) { [unowned self] in self.stretch() }
         } else {
             ensureSitting { [unowned self] in
@@ -228,7 +228,7 @@ extension Cat {
     func stretch() {
         ensureStanding { [unowned self] in
             self.oneShot("stretch", durs: [0.2, 0.25, 0.9, 0.8, 0.3, 0.3]) { [unowned self] in
-                self.pose = .standing
+                self.setPose(.standing, via: .frames)
                 if Bool.random(using: &rng) { self.wander(run: false) } else { self.settle() }
             }
         }

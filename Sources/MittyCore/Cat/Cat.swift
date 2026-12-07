@@ -28,7 +28,12 @@ public final class Cat {
     var vx: CGFloat = 0
     var vy: CGFloat = 0
     var facingRight = true
-    public internal(set) var pose: Pose = .standing
+    /// Only `setPose` changes it, checked against `PoseTransitions`.
+    public private(set) var pose: Pose = .standing
+    /// Pose changes `PoseTransitions` doesn't allow (tests expect none), and how many changes
+    /// there have been.
+    var poseViolations: [String] = []
+    var poseChanges = 0
     public internal(set) var state: CatState = .air {
         didSet {
             stateSince = activeTime          // any new plan counts as progress, even the same state
@@ -150,6 +155,20 @@ public final class Cat {
     public func flip(for anim: Anim) -> Bool { facingRight != anim.facesRight }
 
 
+    /// Changes his pose `via` frames, a crossfade or leaving the ground; changes the table
+    /// doesn't allow are logged and recorded in `poseViolations`.
+    func setPose(_ new: Pose, via: PoseVia, caller: String = #function) {
+        guard new != pose else { return }
+        let shown = player.anim.pose(atFrame: player.seq[player.pos])
+        if let p = PoseTransitions.problem(from: pose, to: new, via: via, showing: shown, fading: fade != nil) {
+            let msg = "\(p) (\(player.name) frame \(player.seq[player.pos]), in \(caller))"
+            Log.cat.error("pose: \(msg, privacy: .public)")
+            if poseViolations.count < 100 { poseViolations.append(msg) }
+        }
+        poseChanges += 1
+        pose = new
+    }
+
     func startFade() {
         fade = (player.frame, player.anim, flip(for: player.anim), Cat.fadeTime)
     }
@@ -197,11 +216,11 @@ public final class Cat {
         switch pose {
         case .lying:
             startFade()        // lying -> sitting has no in-between frames, so blend briefly
-            pose = .sitting
+            setPose(.sitting, via: .fade)
             then()
         case .standing:
             oneShot(side ? Moves.sitStandToSide : Moves.sitStandToFront, dur: 0.085) { [unowned self] in
-                self.pose = .sitting
+                self.setPose(.sitting, via: .frames)
                 then()
             }
         case .sitting:
@@ -219,9 +238,10 @@ public final class Cat {
     func ensureStanding(_ then: @escaping () -> Void) {
         if pose == .standing { then(); return }
         if pose == .lying || player.anim.blendsOut { startFade() }
+        if pose == .lying { setPose(.sitting, via: .fade) }      // no frames from lying: blend to sitting
         let move = (sideSitting && pose == .sitting) ? Moves.sitSideToStand : Moves.sitFrontToStand
         oneShot(move, dur: 0.075) { [unowned self] in
-            self.pose = .standing
+            self.setPose(.standing, via: .frames)
             then()
         }
     }

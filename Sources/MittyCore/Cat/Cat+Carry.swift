@@ -42,7 +42,7 @@ extension Cat {
         if player.name != Moves.carryPickup.anim || state == .air { startFade() }
         droppedFromCarry = false
         state = .dragged
-        pose = .standing
+        setPose(.standing, via: .airborne)
         carryPhase = .pickup
         dragPoint = start
         dragSamples = [(now, start)]
@@ -175,7 +175,7 @@ extension Cat {
         vy = max(-cap, min(cap, v.y))
         airThen = nil
         state = .air
-        pose = .standing
+        setPose(.standing, via: .airborne)
         droppedFromCarry = true
         if player.name != Moves.carryDrop.anim { startFade() }
         play(Moves.carryDrop, loop: true)
@@ -200,7 +200,7 @@ extension Cat {
                 facingRight = dir > 0
                 // touches down, scrambles up and runs on (goTo stands him up from sitting)
                 oneShot(Moves.carryTouchDown, dur: 0.1) { [unowned self] in
-                    self.pose = .sitting
+                    self.setPose(.sitting, via: .frames)
                     self.nextGaitSpeed = min(abs(v), self.runSpeed)     // up and away at speed
                     self.goTo(tx, run: true)
                 }
@@ -208,7 +208,7 @@ extension Cat {
             }
         }
         oneShot(Moves.carryLand, durs: [0.08, 0.3, 0.45, 0.35]) { [unowned self] in
-            self.pose = .sitting                 // side-on, like sit frame 4
+            self.setPose(.sitting, via: .frames)      // side-on, like sit frame 4
             if self.chasing {
                 self.ensureStanding { [unowned self] in self.enterChase() }
             } else {

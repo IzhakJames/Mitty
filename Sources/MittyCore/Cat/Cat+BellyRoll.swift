@@ -53,7 +53,7 @@ extension Cat {
             self.inBellyRoll = true
             self.oneShot(Moves.bellyRollDown,
                          durs: [0.3, 0.22, 0.22, 0.25, 0.3, 0.3, 0.22, 0.16, 0.16, 0.3]) { [unowned self] in
-                self.pose = .lying
+                self.setPose(.lying, via: .frames)
                 self.spawnHearts(1)
                 self.state = .hold
                 self.stateUntil = self.now + Double.random(in: 5...15, using: &rng)
@@ -95,7 +95,7 @@ extension Cat {
            let i = player.seq.indices.contains(player.pos) ? player.seq[player.pos] : nil,
            i <= Moves.bellyRollLastUpright {
             oneShot(Moves.bellyRollStandUp(from: i), dur: grumpy ? 0.06 : 0.1) { [unowned self] in
-                self.pose = .standing
+                self.setPose(.standing, via: .frames)
                 after()
             }
             return
@@ -105,7 +105,7 @@ extension Cat {
             ? [0.07, 0.07, 0.07, 0.08, 0.08, 0.08, 0.08, 0.08, 0.1, 0.25]
             : [0.22, 0.2, 0.2, 0.22, 0.25, 0.22, 0.22, 0.22, 0.25, 0.5]
         oneShot(Moves.bellyRollUp, durs: durs) { [unowned self] in
-            self.pose = .sitting              // side-on, like sit frame 4
+            self.setPose(.sitting, via: .frames)      // side-on, like sit frame 4
             after()
         }
     }
