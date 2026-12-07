@@ -7,6 +7,12 @@
   identical pixels; the old one-off script is gone.
 - The manifest now says which way each animation faces, his pose, how it plays and whether it
   blends out, instead of the app knowing that by animation name. No visible change.
+- He no longer hovers: the original sheet's animations (walk, run, sit, idle, jump, play,
+  sleep, and expansion 1) stood 1–2 px above the Dock; they now stand on it like the belly
+  roll and carry, so he doesn't bob between animations either.
+- `tools/audit.py` checks that he's the same size in every animation (`previews/audit.png`).
+  It found expansion 1 (groom, yawn, tail flick) draws his head about 20 % smaller: that art
+  needs redrawing (P2.5).
 
 ## Battery (P4.4 steps 4–5, 2026-12-07)
 - Mitty stops completely while your displays are asleep, while you're switched to another user,

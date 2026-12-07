@@ -123,6 +123,11 @@ cursor, naps, grooms, and reacts to clicks, petting and dragging.
   sets the anchor to match the pose it starts from (`anchor`) and eases into the pose it ends in
   (`end_anchor`), and writes the `grab` point for carried animations. It replaces only its own
   manifest keys and fails on clipped frames or a head size more than 8 % off.
+- `tools/audit.py`: every animation on one ground line with idle_1's ear/eye/chest guides
+  (`previews/audit.png`); checks head size on level-headed frames (`HEAD_FRAMES`) and paw
+  padding, with `KNOWN` exceptions (expansion 1's small head, until P2.5).
+- Extractors finish each animation with `frame_metrics.settle_on_ground`: the whole animation
+  shifts down so its lowest solid paw (alpha ≥ 64) has exactly 4 px under it.
 - `tools/contact_sheet.py ANIM…`: every frame at 3× with ground line and anchor, next to walk and
   sit for scale, in `previews/`; flags detached pieces, leftover orange marks and clipping.
 - `tools/preview_sequences.py`: GIFs of the belly roll and carry at real speed, with the sit

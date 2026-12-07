@@ -209,7 +209,18 @@ next five animations.
 - **Status (2026-12-07):** `tools/contact_sheet.py` (per animation, with walk/sit for scale) and
   `frame_metrics.head_size` with a mean-head-size check in `extract_sheet.py` exist. Eye spacing
   turned out to vary too much with head angle (19 px front, 9 px at ¾), so ear-to-eye height is
-  used instead. Not yet: the all-animations audit and the seated-height test.
+  used instead.
+- **Status (2026-12-07): done, pending your review of `previews/audit.png`.** `tools/audit.py`
+  (also run by `extract_all.sh`) draws every animation on one ground line with idle_1's ear,
+  eye and chest guides, and checks head size (on frames where his head is level) and paw
+  padding. Findings: (1) the original sheet's frames sat 1–3 px above the ground line (boxes
+  from dilated masks): every animation is now settled so its lowest paw has exactly 4 px under
+  it (`frame_metrics.settle_on_ground`, pure shifts). (2) Expansion 1's head is ~20 % small
+  with a leaner body; no scale fixes both, so it's a known exception until P2.5 redraws it.
+  (3) Run, jump, play and stretch can't be measured (head never level); they look right on the
+  picture. Seated-height test: front-sitting rest frames (idle, sit 5) are 85 ± 3 px; action
+  frames vary with the pose (yawn 92, groom 79), so they aren't held to it. Poses are now
+  honest per frame (belly roll lying, carry `held`).
 
 ### P2.5 Re-draw Expansion 1 to match the original (art + S)
 - You regenerate roll / groom / yawn / tailflick per the art guide (§7): rounder body, longer

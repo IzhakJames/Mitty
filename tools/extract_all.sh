@@ -2,7 +2,7 @@
 # Re-extracts every animation frame from the source sheets, in order, then checks them:
 #   1. tools/extract.py           the original sheet (rewrites manifest.json from scratch)
 #   2. tools/extract_sheet.py     every tools/sheets/*.json (expansion 1, belly roll, carry…)
-#   3. tools/check_registration.py
+#   3. tools/check_registration.py and tools/audit.py (head size, paw padding)
 #   4. tools/keep_unchanged.py    restores frames whose pixels didn't change, so the git diff
 #                                 shows only real changes
 # Run from anywhere: tools/extract_all.sh. Needs the Python tools (.venv, see CLAUDE.md).
@@ -21,5 +21,7 @@ done
 echo "== registration"
 $PY tools/check_registration.py "$FRAMES" > "${TMPDIR:-/tmp}/mitty_registration.txt" || { cat "${TMPDIR:-/tmp}/mitty_registration.txt"; exit 1; }
 tail -3 "${TMPDIR:-/tmp}/mitty_registration.txt"
+echo "== proportions (picture: previews/audit.png)"
+$PY tools/audit.py "$FRAMES"
 echo "== changes"
 $PY tools/keep_unchanged.py "$FRAMES"

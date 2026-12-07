@@ -134,3 +134,34 @@ def head_size(rgba):
     d = int(max(8, 0.25 * (rows[-1] - rows[0] + 1)))
     cols = m[:, max(0, int(ex) - d):int(ex) + d]
     return float(ey - np.where(cols.any(axis=1))[0][0])
+
+
+SOLID = 64          # alpha the app counts as solid (AlphaMask): what stands on the ground
+FOOT_PAD = 4        # transparent rows under his paws (Cat.footPad)
+
+
+def foot_pad(rgba):
+    """Rows below his lowest solid pixel."""
+    rows = np.where((rgba[..., 3] >= SOLID).any(axis=1))[0]
+    return rgba.shape[0] - 1 - int(rows[-1])
+
+
+def settle_on_ground(frames, name="?"):
+    """Shifts all of an animation's frames (RGBA arrays, same size) down by the same amount,
+    so the frame reaching lowest has exactly FOOT_PAD rows under its solid pixels; the others
+    keep their height relative to it (a walk's bob, a jump's lift). Returns the new arrays
+    and the shift. Rows shifted out at the bottom must be fully transparent."""
+    shift = min(foot_pad(f) for f in frames) - FOOT_PAD
+    if shift < 0:
+        raise SystemExit(f"ERROR: {name} reaches below the {FOOT_PAD} px foot padding")
+    if shift == 0:
+        return frames, 0
+    out = []
+    for f in frames:
+        if f[-shift:, :, 3].any():
+            raise SystemExit(f"ERROR: {name}: can't settle on the ground, faint pixels in the bottom {shift} rows")
+        g = np.zeros_like(f)
+        g[shift:] = f[:-shift]
+        out.append(g)
+    return out, shift
+

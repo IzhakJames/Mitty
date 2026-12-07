@@ -44,7 +44,7 @@ import scipy.ndimage as nd
 from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from frame_metrics import ALPHA, alpha_mask, body_ref_x, head_size, load_rgba
+from frame_metrics import ALPHA, alpha_mask, body_ref_x, head_size, load_rgba, settle_on_ground
 import manifest_meta
 
 CORE_ALPHA = 100     # "solid" pixels, used to find the sprites
@@ -144,7 +144,7 @@ def extract_grid(spec, src, frames_dir):
         big_w, big_h = x1 - x0, ground - top
         out_w = int(round(big_w * scale)) + PAD * 2
         out_h = int(round(big_h * scale)) + PAD * 2
-        files = []
+        files, canvases = [], []
         for c, (cid, sl) in enumerate(frames):
             cx0 = int(round(c * cell_w)) + x0
             crop = img[top:ground, cx0:cx0 + big_w].copy()
@@ -156,12 +156,14 @@ def extract_grid(spec, src, frames_dir):
             small = Image.fromarray(crop).resize((out_w - PAD * 2, out_h - PAD * 2), Image.LANCZOS)
             canvas = Image.new("RGBA", (out_w, out_h), (0, 0, 0, 0))
             canvas.paste(small, (PAD, PAD))
-            fn = f"{name}_{c + 1}.png"
-            canvas.save(os.path.join(frames_dir, fn))
-            files.append(fn)
+            canvases.append(np.array(canvas))
+            files.append(f"{name}_{c + 1}.png")
+        canvases, dropped = settle_on_ground(canvases, name)    # lowest paw on the ground line
+        for fn, c in zip(files, canvases):
+            Image.fromarray(c).save(os.path.join(frames_dir, fn))
         anchor = PAD + (row["anchor_offset"] - x0) * scale
         manifest[name] = dict(frames=files, width=out_w, height=out_h, anchor=round(anchor, 2))
-        print(f"  {name}: {out_w} x {out_h}, anchor {anchor:.1f}")
+        print(f"  {name}: {out_w} x {out_h}, anchor {anchor:.1f}" + (f", lowered {dropped} px" if dropped else ""))
     manifest_meta.apply(manifest)
     json.dump(manifest, open(manifest_path, "w"), indent=1)
 

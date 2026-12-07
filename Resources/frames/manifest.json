@@ -169,9 +169,35 @@
   "height": 98,
   "anchor": 69.54,
   "facesRight": true,
-  "pose": "sideSitting",
+  "pose": "lying",
   "kind": "oneShot",
-  "blendsOut": true
+  "blendsOut": true,
+  "framePoses": [
+   "standing",
+   "standing",
+   "standing",
+   "lying",
+   "lying",
+   "lying",
+   "lying",
+   "lying",
+   "lying",
+   "lying",
+   "lying",
+   "lying",
+   "lying",
+   "lying",
+   "lying",
+   "lying",
+   "lying",
+   "lying",
+   "lying",
+   "lying",
+   "lying",
+   "sideSitting",
+   "sideSitting",
+   "sideSitting"
+  ]
  },
  "carry": {
   "frames": [
@@ -204,9 +230,31 @@
    81.4
   ],
   "facesRight": true,
-  "pose": "sideSitting",
+  "pose": "held",
   "kind": "oneShot",
-  "blendsOut": true
+  "blendsOut": true,
+  "framePoses": [
+   "sideSitting",
+   "sideSitting",
+   "sideSitting",
+   "sideSitting",
+   "held",
+   "held",
+   "held",
+   "held",
+   "held",
+   "held",
+   "held",
+   "held",
+   "held",
+   "held",
+   "held",
+   "held",
+   "sideSitting",
+   "sideSitting",
+   "sideSitting",
+   "sideSitting"
+  ]
  },
  "groom": {
   "frames": [

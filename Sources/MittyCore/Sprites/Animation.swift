@@ -20,9 +20,11 @@ public struct Frame: @unchecked Sendable {    // CGImage is immutable
 }
 
 /// The pose he's in during an animation (manifest `pose` / `framePoses`). For seated poses,
-/// the way he sits: side-on or facing you.
+/// the way he sits: side-on or facing you; `held`: in the air, picked up.
 public enum AnimPose: String, Sendable, CaseIterable {
-    case standing, sideSitting, frontSitting, lying
+    case standing, sideSitting, frontSitting, lying, held
+
+    public var isSeated: Bool { self == .sideSitting || self == .frontSitting }
 }
 
 /// How an animation is played (manifest `kind`): a gait's frame time follows his speed

@@ -18,7 +18,7 @@ import scipy.ndimage as nd
 from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from frame_metrics import body_ref_x, stride_per_frame
+from frame_metrics import body_ref_x, settle_on_ground, stride_per_frame
 
 src, outdir = sys.argv[1], sys.argv[2]
 os.makedirs(outdir, exist_ok=True)
@@ -129,7 +129,7 @@ for name, r in ROWS.items():
     right = max(f["x1"] - g for g, f in zip(grid, frames)) + pad
     height = max(f["y1"] - f["y0"] for f in frames) + pad * 2
     W, H = int(np.ceil(left + right)), int(np.ceil(height))
-    files = []
+    files, canvases = [], []
     for i, (g, f) in enumerate(zip(grid, frames)):
         sl = (slice(f["y0"], f["y1"]), slice(f["x0"], f["x1"]))
         crop = img[sl].copy()
@@ -145,9 +145,13 @@ for name, r in ROWS.items():
         sc = SCALE.get(name, 1.0)
         if sc != 1.0:
             canvas = canvas.resize((int(round(W * sc)), int(round(H * sc))), Image.LANCZOS)
-        fn = f"{name}_{i + 1}.png"
-        canvas.save(os.path.join(outdir, fn))
-        files.append(fn)
+        canvases.append(np.array(canvas))
+        files.append(f"{name}_{i + 1}.png")
+    # the boxes above come from dilated masks, so frames sit a little high: put his lowest
+    # paw exactly on the ground line (4 px of padding), the whole animation alike
+    canvases, dropped = settle_on_ground(canvases, name)
+    for fn, c in zip(files, canvases):
+        Image.fromarray(c).save(os.path.join(outdir, fn))
     sc = SCALE.get(name, 1.0)
     manifest[name] = dict(frames=files, width=int(round(W * sc)), height=int(round(H * sc)),
                           anchor=round(float(left) * sc, 2))
@@ -155,7 +159,7 @@ for name, r in ROWS.items():
         masks = [np.asarray(Image.open(os.path.join(outdir, fn)))[..., 3] >= 40 for fn in files]
         stride, _ = stride_per_frame(masks)
         manifest[name]["stride"] = round(stride * sc, 2)
-    print(name, k, "frames", W, "x", H, "stride", manifest[name].get("stride", "-"))
+    print(name, k, "frames", W, "x", H, "stride", manifest[name].get("stride", "-"), f"(lowered {dropped} px)" if dropped else "")
 
 import manifest_meta
 manifest_meta.apply(manifest)

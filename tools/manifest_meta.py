@@ -2,8 +2,9 @@
 manifest.json by every extractor (so the Swift code doesn't hard-code rules by name).
 
   facesRight  which way the art faces; the app mirrors it to face his way
-  pose        the pose he's in, for seated ones the way he sits (sideSitting: side-on,
-              frontSitting: facing you); `framePoses` gives it per frame where it varies.
+  pose        the pose he's in (standing, sideSitting: sitting side-on, frontSitting:
+              sitting facing you, lying, held: in the air, picked up); `framePoses` gives it
+              per frame where it varies.
               The app reads the pose of the last frame it plays to know how he's sitting
               afterwards (the belly roll and carry end sitting side-on).
   kind        gait (frame time follows speed: needs `stride`), loop, or oneShot
@@ -24,8 +25,10 @@ META = {
     "groom":     dict(facesRight=True, pose="sideSitting", kind="oneShot"),
     "yawn":      dict(facesRight=True, pose="sideSitting", kind="oneShot"),
     "tailflick": dict(facesRight=True, pose="sideSitting", kind="loop"),
-    "bellyroll": dict(facesRight=True, pose="sideSitting", kind="oneShot", blendsOut=True),
-    "carry":     dict(facesRight=True, pose="sideSitting", kind="oneShot", blendsOut=True),
+    "bellyroll": dict(facesRight=True, pose="lying", kind="oneShot", blendsOut=True,
+                      framePoses=["standing"] * 3 + ["lying"] * 18 + ["sideSitting"] * 3),
+    "carry":     dict(facesRight=True, pose="held", kind="oneShot", blendsOut=True,
+                      framePoses=["sideSitting"] * 4 + ["held"] * 12 + ["sideSitting"] * 4),
 }
 
 

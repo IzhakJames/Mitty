@@ -91,16 +91,46 @@ struct ManifestFileTests {
         }
     }
 
-    @Test("for every move, the manifest's pose says he sits side-on exactly when the old name rule did")
+    // Side-sitting only matters once he's sitting, so moves that end lying, standing or held
+    // may differ from the old rule (which called the whole belly roll and carry side-on).
+    @Test("for every move that ends with him sitting, side-on exactly when the old name rule said")
     func sameSideSitting() {
         let lib = TestSupport.library
+        var checked = 0
         for (name, move) in Moves.all {
             let last = move.frames.last ?? 0
-            #expect((lib[move.anim].pose(atFrame: last) == .sideSitting) == Self.oldSideSitting(move.anim, last: last), "\(name)")
+            let pose = lib[move.anim].pose(atFrame: last)
+            guard pose.isSeated else { continue }
+            checked += 1
+            #expect((pose == .sideSitting) == Self.oldSideSitting(move.anim, last: last), "\(name)")
         }
         for name in Moves.playedByName {
             let anim = lib[name]
-            #expect((anim.pose(atFrame: anim.frames.count - 1) == .sideSitting) == Self.oldSideSitting(name, last: anim.frames.count - 1), "\(name)")
+            let pose = anim.pose(atFrame: anim.frames.count - 1)
+            guard pose.isSeated else { continue }
+            checked += 1
+            #expect((pose == .sideSitting) == Self.oldSideSitting(name, last: anim.frames.count - 1), "\(name)")
         }
+        #expect(checked >= 15)
+    }
+
+    @Test("every animation's lowest frame has exactly 4 px under his paws (Cat.footPad)")
+    @MainActor
+    func pawPadding() {
+        for anim in TestSupport.library.anims.values {
+            let pads = anim.frames.compactMap { f in f.mask.solidRows.map { f.mask.height - 1 - $0.upperBound } }
+            #expect(pads.min() == Int(Cat.footPad), "\(anim.name): \(pads)")
+        }
+    }
+
+    @Test("sitting facing you at rest (idle, sit frame 5), he's 85 ± 3 px tall")
+    func seatedHeight() {
+        let lib = TestSupport.library
+        let rest = lib["idle"].frames + [lib["sit"].frames[4]]
+        for f in rest {
+            let h = f.mask.solidRows.map { $0.count } ?? 0
+            #expect(abs(h - 85) <= 3, "frame \(f.index): \(h) px")
+        }
+        #expect(lib["idle"].framePoses.allSatisfy { $0 == .frontSitting } && lib["sit"].pose(atFrame: 4) == .frontSitting)
     }
 }
