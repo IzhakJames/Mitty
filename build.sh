@@ -3,22 +3,25 @@
 #   ./build.sh               build and launch
 #   ./build.sh --install     also copy to /Applications and launch that copy
 #   ./build.sh --no-launch   build only (doesn't stop a running Mitty)
-# Compiler warnings fail the build.
+#   ./build.sh --test        run the tests first (swift test); stop if they fail
+# Options combine. Compiler warnings fail the build.
 set -euo pipefail
 cd "$(dirname "$0")"
 
 INSTALL=0
 LAUNCH=1
+TEST=0
 for arg in "$@"; do
   case "$arg" in
     --install)   INSTALL=1 ;;
     --no-launch) LAUNCH=0 ;;
-    -h|--help)   sed -n '2,6p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    --test)      TEST=1 ;;
+    -h|--help)   sed -n '2,7p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "Unknown option: $arg (try --help)" >&2; exit 2 ;;
   esac
 done
 
-if ! command -v swiftc >/dev/null 2>&1; then
+if ! command -v swift >/dev/null 2>&1; then
   echo "swiftc not found. Install the Xcode Command Line Tools first:  xcode-select --install"
   exit 1
 fi
@@ -27,20 +30,30 @@ fi
 VERSION="$(tr -d '[:space:]' < VERSION)"
 BUILD_NUMBER="$(git rev-list --count HEAD 2>/dev/null || echo 1)"
 
-# Assemble and sign the bundle outside the project: when ~/Desktop is synced to iCloud Drive,
-# the file provider re-adds extended attributes to new files within moments, and codesign
-# rejects those as "detritus" (it failed about 6 builds in 10). The signed app is then
-# copied to build/, where the attributes come back but the signature stays valid.
-STAGE="$HOME/Library/Caches/com.izhak.mitty.build"
+# Build outside the project: when ~/Desktop is synced to iCloud Drive, the file provider
+# re-adds extended attributes to new files within moments, and codesign rejects those as
+# "detritus" (it failed about 6 builds in 10); it would also upload SwiftPM's build cache.
+# The signed app is then copied to build/, where the attributes come back but the
+# signature stays valid.
+CACHE="$HOME/Library/Caches/com.izhak.mitty.build"
+SCRATCH="$CACHE/spm"                 # SwiftPM build cache, kept between builds
+STAGE="$CACHE/app"
 APP="$STAGE/Mitty.app"
 OUT="build/Mitty.app"
+SWIFT_FLAGS=(--scratch-path "$SCRATCH" -Xswiftc -warnings-as-errors)
+
+if [[ $TEST == 1 ]]; then
+  echo "🧪 Running tests..."
+  swift test "${SWIFT_FLAGS[@]}"
+fi
+
 rm -rf "$STAGE" build
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" build
 
 echo "🐾 Compiling Mitty $VERSION ($BUILD_NUMBER)..."
-swiftc -O -parse-as-library -warnings-as-errors \
-  -target "$(uname -m)-apple-macos12.0" \
-  Sources/Mitty.swift -o "$APP/Contents/MacOS/Mitty"
+swift build -c release --product Mitty "${SWIFT_FLAGS[@]}"
+BIN_DIR="$(swift build -c release --product Mitty "${SWIFT_FLAGS[@]}" --show-bin-path)"
+cp "$BIN_DIR/Mitty" "$APP/Contents/MacOS/Mitty"
 
 cp Info.plist "$APP/Contents/"
 plutil -replace CFBundleShortVersionString -string "$VERSION" "$APP/Contents/Info.plist"

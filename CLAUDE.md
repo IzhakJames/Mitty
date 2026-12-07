@@ -5,17 +5,25 @@ macOS desktop: he walks along the top of the Dock, perches on window tops, chase
 cursor, naps, grooms, and reacts to clicks, petting and dragging.
 
 ## Build & run
-- `./build.sh` compiles with `swiftc` (no Xcode project), bundles `build/Mitty.app` and launches it.
-- `./build.sh --install` also copies it to /Applications; `--no-launch` only builds.
+- `./build.sh` builds the Swift package (`swift build -c release`, no Xcode project), bundles
+  `build/Mitty.app` and launches it.
+- `./build.sh --install` also copies it to /Applications; `--no-launch` only builds; `--test` runs
+  the tests first. Options combine.
+- Tests: `./build.sh --test --no-launch`. Plain `swift test` works too, but creates `.build/` in
+  the project, which iCloud then syncs; the script keeps SwiftPM's cache in Caches instead.
+- Minimum macOS 14 (Swift Testing needs it with the Command Line Tools; there is no Xcode).
 - Compiler warnings fail the build (`-warnings-as-errors`), and so does a failed code signature.
-- The bundle is assembled and signed in `~/Library/Caches/com.izhak.mitty.build`, then copied to
-  `build/`. The project lives on an iCloud-synced Desktop, whose file provider adds extended
+- The bundle is assembled and signed in `~/Library/Caches/com.izhak.mitty.build/app` (SwiftPM's
+  cache is next to it in `spm/`), then copied to `build/`. The project lives on an iCloud-synced Desktop, whose file provider adds extended
   attributes that make `codesign` fail intermittently inside the project folder.
 - Version: `VERSION` holds the marketing version; the build number is the git commit count.
 - After any code change: run `./build.sh`, fix compile errors and warnings, then relaunch.
 
 ## Layout
-- `Sources/Mitty.swift`: the whole app, a single AppKit file (macOS 12+, `-parse-as-library`).
+- `Package.swift`: targets `Mitty` (the app, Swift 5 language mode for now), `MittyCore`
+  (testable code without AppKit; being filled by PLAN.md P1.3–P1.4) and `MittyCoreTests`
+  (Swift Testing: `import Testing`, `@Test`, `#expect`; XCTest isn't available).
+- `Sources/Mitty/Mitty.swift`: the whole app, a single AppKit file.
   - `SpriteLibrary` / `Player`: loads `Resources/frames/manifest.json` and plays frame sequences.
   - `Environment`: walkable surfaces (the floor is `visibleFrame.minY`, i.e. the top of the Dock,
     plus window top edges from `CGWindowListCopyWindowInfo`, with occluded parts cut away).
