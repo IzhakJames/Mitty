@@ -47,7 +47,7 @@ cursor, naps, grooms, and reacts to clicks, petting and dragging.
   petted, belly trap), `Cat+Carry` (press and drag: pickup, hanging from the cursor with a pendulum
   `tilt`, turning to face the way he's moved, thrown with momentum, landing on contact, and
   scampering on after a hard throw),
-  `Cat+Chase`, `Cat+Decisions`, `Cat+Interaction` (clicks, hit-test), `Cat+Particles`,
+  `Cat+Gait` (walking and running: easing, turning round), `Cat+Chase`, `Cat+Decisions`, `Cat+Interaction` (clicks, hit-test), `Cat+Particles`,
   `Cat+Watchdog` (after each tick: summons him if lost off every screen or below the floor for
   2 s, or his position isn't a number; settles him if one state lasts 2 min with no new plan;
   `recoveries` lists what it did). `tick` ignores NaN/≤0 `dt` and caps it at 1 s. Only what the app uses is `public`; the rest is internal to the core (tests see
@@ -55,6 +55,9 @@ cursor, naps, grooms, and reacts to clicks, petting and dragging.
 - `Cat/Choreography.swift`: every frame sequence he plays, by name (`Moves.sitFrontToSide`,
   `Moves.jumpLanding`…). Add new sequences there (and to `Moves.all`), not inline: a test checks
   each against the real frame counts, since `Player` silently drops missing frames.
+- Pose changes go through `setPose(_:via:)` (`pose` has a private setter), checked against
+  `PoseTransitions`: `.frames` (the frame shown already has the new pose), `.fade` (lying ↔
+  sitting only), `.airborne`, `.appear`. Violations land in `poseViolations`; the fuzz expects none.
 - Flight (`updateAir`) follows the exact parabola each step and lands where the arc meets the
   surface, so jumps land on target at any tick rate (`PhysicsTests` checks 60 and 30 Hz).
 - `Cat` never reads globals: time comes from a `Clock`, randomness from a `RandomSource` (always
@@ -157,8 +160,9 @@ cursor, naps, grooms, and reacts to clicks, petting and dragging.
   inside its cells, and since the window moves at constant speed, any drift shows on screen as
   him sliding backwards each step. `extract.py` registers them (`REGISTER`);
   `tools/check_registration.py` must pass (≤2 px).
-- Gait frame times come from the manifest's `stride` (px a planted paw moves back per frame):
-  `frame time = stride × sc / speed` (`Cat.playGait`). Change walk/run speed in Swift and the
+- Gait frames advance by distance, from the manifest's `stride` (px a planted paw moves back per
+  frame): one frame per `stride × sc` travelled (`Cat+Gait`, `stepGait`, which also eases speed in
+  and out and turns him round via sit frames 0 → 1, flip, 1 → 0). Change walk/run speed in Swift and the
   legs follow, so his paws don't skate. Don't hard-code gait frame times.
 - `facesRight` (manifest): every animation faces right except `sleep`. Flipping is done when drawing.
 - Don't crossfade between poses that have in-between frames. Front↔side turns go through

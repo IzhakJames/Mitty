@@ -1,5 +1,15 @@
 # Changelog
 
+## Smoother movement (P2.6, 2026-12-07)
+- Mitty speeds up over a quarter second when he sets off and slows to a stop where he's
+  going, and his paws never skate: walk and run frames step once per stride travelled.
+- He no longer flips round mid-stride: he stops, looks over his shoulder at you, and turns.
+- A bigger jump takes a longer crouch first, and after a long fall he lands with a heavier
+  squash.
+- Thrown hard, he lands already running at the speed you threw him.
+- Every pose change is now checked against a table of allowed transitions. That caught him
+  standing up straight from lying down; he now blends to sitting first.
+
 ## Animation pipeline (P2.1–P2.3, 2026-12-07)
 - `tools/extract_all.sh` re-extracts every frame from the source sheets in one command, checks
   them, and keeps unchanged frames as they were (running it twice changes nothing).

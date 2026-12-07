@@ -119,10 +119,25 @@ extension Cat {
         }
     }
 
+    /// How long he crouches (jump frame 2) before leaping `height` points up: a hop is quick,
+    /// a leap up onto a window takes gathering.
+    static func crouchTime(height: CGFloat, sc: CGFloat) -> Double {
+        let k = min(max((height / sc - 30) / 270, 0), 1)
+        return 0.1 + 0.15 * Double(k)
+    }
+
+    /// How long he shows the two landing frames (jump frames 5 and 6) after falling `drop`
+    /// points: a long fall squashes him down for longer before he straightens up.
+    static func landingTimes(drop: CGFloat, sc: CGFloat) -> [Double] {
+        let k = Double(min(max((drop / sc - 80) / 320, 0), 1))
+        return [0.08 + 0.2 * k, 0.08 + 0.06 * k]
+    }
+
     func jump(toX tx: CGFloat, y ty: CGFloat, apex: CGFloat, then: (() -> Void)? = nil) {
         ensureStanding { [unowned self] in
             if abs(tx - self.x) > 2 { self.facingRight = tx > self.x }
-            self.oneShot(Moves.jumpTakeoff, durs: [0.08, 0.12]) { [unowned self] in
+            let h = max(ty - self.y, 0) + apex
+            self.oneShot(Moves.jumpTakeoff, durs: [0.08, Cat.crouchTime(height: h, sc: self.sc)]) { [unowned self] in
                 let g = self.gravity
                 let dy = ty - self.y
                 let h = max(dy, 0) + apex
@@ -161,7 +176,7 @@ extension Cat {
             landFromCarry()
             return
         }
-        oneShot(Moves.jumpLanding, dur: 0.08) { [unowned self] in
+        oneShot(Moves.jumpLanding, durs: Cat.landingTimes(drop: landingDrop, sc: sc)) { [unowned self] in
             self.setPose(.standing, via: .frames)
             let then = self.airThen
             self.airThen = nil

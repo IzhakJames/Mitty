@@ -111,6 +111,8 @@ public final class Cat {
     var droppedFromCarry = false
     /// His sideways speed when he last touched down (pt/s).
     var landingVX: CGFloat = 0
+    /// How far he'd fallen when he last touched down, from his speed then (pt).
+    var landingDrop: CGFloat = 0
     /// How far he's swinging while held, in radians (counterclockwise on screen), around
     /// `tiltPivot`. Eases back to 0 once he's let go.
     public internal(set) var tilt: CGFloat = 0
@@ -373,6 +375,7 @@ public final class Cat {
         y = s.y
         supportID = s.id
         landingVX = vx
+        landingDrop = vy * vy / (2 * g)
         vx = 0
         vy = 0
         land()

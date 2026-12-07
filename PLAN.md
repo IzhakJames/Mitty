@@ -245,6 +245,16 @@ next five animations.
    (`jump_5` held longer) after long falls.
 - **Acceptance:** recorded transition sequences in tests contain no disallowed pairs;
   `preview_walk.py` shows the ease-in with no skating.
+- **Status (2026-12-07): done, pending your look in the app.** (1) `Cat+Gait`: `stepGait` advances
+  walk/run frames once per `stride × sc` travelled; speed eases in over `gaitEase` (0.25 s) and
+  brakes to a stop at the target; a hard throw lands him running (`nextGaitSpeed`).
+  `preview_walk.py --ease` shows it. (2) Turning: brakes, `Moves.turnLook` (sit 0 → 1), flips on
+  sit index 1 (standing, head turned to you, which reads better than the seated ¾ frame mid-walk),
+  `Moves.turnAway` (1 → 0), sets off; in chases too. (3) `PoseTransitions`: `pose` has a private
+  setter, `setPose(_:via:)` checks `.frames` (frame shown has the new pose), `.fade` (lying ↔
+  sitting only), `.airborne` and `.appear` (summoned); the 24 h fuzz expects zero violations. It
+  caught standing up straight from lying; that now blends to sitting first. (4) `crouchTime` (0.1
+  → 0.25 s with height) and `landingTimes` (squash frame up to 0.28 s after long falls).
 
 ### P2.7–P2.11 New animations: one task and one commit each (S–M each)
 Art specs are in §7.3. Behaviour triggers are minimal here; Phase 3 decides how often.

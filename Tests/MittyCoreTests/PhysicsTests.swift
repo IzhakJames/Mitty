@@ -163,3 +163,41 @@ struct PhysicsTests {
         }
     }
 }
+
+/// Take-off and landing weight (P2.6 part 4).
+@MainActor
+struct JumpWeightTests {
+    @Test func crouchGrowsWithHeight() {
+        #expect(Cat.crouchTime(height: 20, sc: 1) == 0.1)
+        #expect(Cat.crouchTime(height: 400, sc: 1) == 0.25)
+        #expect(Cat.crouchTime(height: 100, sc: 1) < Cat.crouchTime(height: 200, sc: 1))
+    }
+
+    @Test func longFallsLandHeavier() {
+        #expect(Cat.landingTimes(drop: 30, sc: 1) == [0.08, 0.08])
+        let heavy = Cat.landingTimes(drop: 600, sc: 1)
+        #expect(heavy[0] > 0.25 && heavy[1] > 0.08)
+    }
+
+    /// Dropped from high up he holds the squash frame longer than after a hop.
+    @Test func realLanding() {
+        func squashTime(dropFrom height: CGFloat) -> Double {
+            let rig = Rig()
+            rig.park(at: CGPoint(x: 700, y: 70))
+            rig.cat.cancelPlans()
+            rig.cat.x = 700
+            rig.cat.y = 70 + height
+            rig.cat.fall(withVX: 0)
+            _ = rig.run(until: { rig.cat.state != .air }, limit: 3)
+            var t = 0.0
+            while rig.cat.player.name == "jump" && rig.cat.player.seq[rig.cat.player.pos] == 4 && t < 2 {
+                rig.tick()
+                t += rig.dt
+            }
+            return t
+        }
+        let hop = squashTime(dropFrom: 20)
+        let fall = squashTime(dropFrom: 500)
+        #expect(fall > hop + 0.1, "hop \(hop) s, fall \(fall) s")
+    }
+}
